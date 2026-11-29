@@ -1,23 +1,34 @@
+"""PDF Generator Service — FastAPI application factory."""
+
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.routes import router
 
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
+logger = logging.getLogger(__name__)
+
 
 def get_allowed_origins() -> list[str]:
-    """Get allowed CORS origins based on environment."""
+    """Get allowed CORS origins based on environment.
+
+    In dev mode every origin is allowed; otherwise ``ALLOWED_ORIGINS`` is parsed
+    as a comma-separated list. An empty list blocks all cross-origin requests.
+    """
     if settings.DEV_MODE:
         return ["*"]
 
     origins = settings.ALLOWED_ORIGINS
 
     if not origins:
-        print("WARNING: ALLOWED_ORIGINS is not set! CORS will block all requests.")
+        logger.warning("ALLOWED_ORIGINS is not set! CORS will block all requests.")
         return []
 
     allowed = [origin.strip() for origin in origins.split(",") if origin.strip()]
-    print(f"CORS Origins configured: {allowed}")
+    logger.info("CORS Origins configured: %s", allowed)
 
     return allowed
 
@@ -27,10 +38,9 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.APP_TITLE,
         description=settings.APP_DESCRIPTION,
-        version=settings.APP_VERSION
+        version=settings.APP_VERSION,
     )
 
-    # Configure CORS
     app.add_middleware(
         CORSMiddleware,
         allow_origins=get_allowed_origins(),
@@ -39,7 +49,6 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    # Include routes
     app.include_router(router)
 
     return app

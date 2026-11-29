@@ -1,61 +1,71 @@
+"""HTTP endpoints of the service."""
+
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
 from app.config import settings
-from app.models import PDFHtmlRequest, PDFRequest, HealthCheckResponse
+from app.models import HealthCheckResponse, PDFHtmlRequest, PDFRequest
 from app.pdf_service import generate_pdf_from_html, generate_pdf_from_url
 
+PDF_MEDIA_TYPE = "application/pdf"
 
 router = APIRouter()
 
 
-@router.get("/", response_model=HealthCheckResponse)
-async def health_check():
+def _content_disposition(filename: str) -> str:
+    """Build an ``attachment`` header value that supports non-ASCII file names (RFC 6266)."""
+    name = filename if filename.lower().endswith(".pdf") else f"{filename}.pdf"
+    ascii_name = name.encode("ascii", "ignore").decode() or "document.pdf"
+    return f'attachment; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(name)}'
+
+
+@router.get("/", response_model=HealthCheckResponse, tags=["health"])
+async def health_check() -> HealthCheckResponse:
     """Health check endpoint."""
     return HealthCheckResponse(
         status="ok",
         service="PDF Generator",
-        dev_mode=settings.DEV_MODE
+        dev_mode=settings.DEV_MODE,
     )
 
 
-@router.post("/generate-pdf")
-async def generate_pdf(request: PDFRequest):
-    """Generate PDF from a web page."""
+@router.post(
+    "/generate-pdf",
+    tags=["pdf"],
+    response_class=Response,
+    responses={200: {"content": {PDF_MEDIA_TYPE: {}}, "description": "The generated PDF file."}},
+)
+async def generate_pdf(request: PDFRequest) -> Response:
+    """Generate a PDF from a public web page."""
     try:
-        currentPage = str(request.currentPage)
-        currentLanguage = str(request.currentLanguage)
-        width = request.size.width
-        height = request.size.height
-
         pdf_buffer = await generate_pdf_from_url(
-            currentPage,
-            currentLanguage,
-            width=width,
-            height=height,
+            str(request.currentPage),
+            str(request.currentLanguage),
+            width=request.size.width,
+            height=request.size.height,
             page_format=request.format,
             orientation=request.orientation,
         )
 
         return Response(
             content=pdf_buffer,
-            media_type='application/pdf',
-            headers={
-                'Content-Disposition': 'attachment; filename="generated.pdf"'
-            }
+            media_type=PDF_MEDIA_TYPE,
+            headers={"Content-Disposition": 'attachment; filename="generated.pdf"'},
         )
 
     except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to generate PDF: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {str(e)}")
 
 
-@router.post("/generate-pdf-html")
-async def generate_pdf_html(request: PDFHtmlRequest):
+@router.post(
+    "/generate-pdf-html",
+    tags=["pdf"],
+    response_class=Response,
+    responses={200: {"content": {PDF_MEDIA_TYPE: {}}, "description": "The generated PDF file."}},
+)
+async def generate_pdf_html(request: PDFHtmlRequest) -> Response:
     """Generate an A4 PDF from a ready HTML page sent in the request.
 
     For pages behind a login: the caller renders the page itself and sends its HTML,
@@ -65,14 +75,9 @@ async def generate_pdf_html(request: PDFHtmlRequest):
         pdf_buffer = await generate_pdf_from_html(request.html, request.orientation)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {str(e)}")
-    name = request.filename if request.filename.lower().endswith(".pdf") else f"{request.filename}.pdf"
-    ascii_name = name.encode("ascii", "ignore").decode() or "document.pdf"
+
     return Response(
         content=pdf_buffer,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": (
-                f'attachment; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(name)}'
-            )
-        },
+        media_type=PDF_MEDIA_TYPE,
+        headers={"Content-Disposition": _content_disposition(request.filename)},
     )

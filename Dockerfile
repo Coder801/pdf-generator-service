@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 
-# Установка системных зависимостей для Playwright
+# System libraries required by Chromium (Playwright)
 RUN apt-get update && apt-get install -y \
     wget \
     gnupg \
@@ -28,21 +28,19 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-# Копируем зависимости
+# Install Python dependencies first to cache this layer
 COPY requirements.txt .
-
-# Устанавливаем Python зависимости
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Устанавливаем браузеры для Playwright
+# Download Chromium for Playwright
 RUN playwright install chromium
 RUN playwright install-deps chromium
 
-# Копируем код приложения
+# Copy the application code
 COPY . .
 
-# Открываем порт
+# Default port (Railway and other platforms override it with $PORT)
 EXPOSE 8000
 
-# Команда запуска
+# Start the server
 CMD uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}

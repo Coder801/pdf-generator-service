@@ -1,0 +1,192 @@
+# PDF Generator Service
+
+A small HTTP service that turns web pages into PDF files. It renders the page in headless
+Chromium via [Playwright](https://playwright.dev/python/) and returns the PDF in the response.
+
+Two ways to produce a document:
+
+- **From a URL** — the service opens a public page and prints it, either as one continuous
+  page of the content height or split into A4 sheets.
+- **From HTML** — the client sends a complete, self-contained HTML document and the service
+  prints it to A4. Use this for pages behind a login: the browser in the service needs no
+  session and no access to the client's network.
+
+Built with FastAPI; ships with a Dockerfile and a Railway config.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [API](#api)
+- [How rendering works](#how-rendering-works)
+- [Deployment](#deployment)
+- [Project structure](#project-structure)
+
+## Quick start
+
+### With Docker
+
+```bash
+docker build -t pdf-generator-service .
+docker run --rm -p 8000:8000 -e DEV_MODE=true pdf-generator-service
+```
+
+### Locally
+
+Requires Python 3.11+.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+playwright install chromium        # on Linux also: playwright install-deps chromium
+
+DEV_MODE=true uvicorn main:app --reload
+```
+
+The service listens on `http://localhost:8000`. Interactive API docs are at
+[`/docs`](http://localhost:8000/docs) (Swagger UI) and [`/redoc`](http://localhost:8000/redoc).
+
+## Configuration
+
+The service is configured with environment variables. See [`.env.example`](.env.example).
+
+| Variable          | Default | Description                                                                                       |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `DEV_MODE`        | `false` | `true` allows CORS requests from any origin. Use for local development only.                      |
+| `ALLOWED_ORIGINS` | *empty* | Comma-separated list of origins allowed to call the API. When empty and `DEV_MODE` is off, browsers' cross-origin requests are blocked. |
+| `PORT`            | `8000`  | Port used by the Docker image / Procfile.                                                         |
+
+The application reads variables from the process environment only; it does not load `.env`
+by itself. Pass the file explicitly, e.g. `docker run --env-file .env ...`.
+
+Rendering constants (default viewport, timeouts, post-load delay) live in
+[`app/config.py`](app/config.py).
+
+## API
+
+### `GET /` — health check
+
+```json
+{ "status": "ok", "service": "PDF Generator", "dev_mode": false }
+```
+
+### `POST /generate-pdf` — PDF from a URL
+
+Request body:
+
+| Field             | Type                          | Required | Default      | Description                                                                 |
+| ----------------- | ----------------------------- | -------- | ------------ | --------------------------------------------------------------------------- |
+| `currentPage`     | URL                           | yes      | —            | Page to render.                                                             |
+| `currentLanguage` | string                        | no       | `"en"`       | Added to the URL as the `lang` query parameter (replaces an existing one).  |
+| `size.width`      | integer, px                   | yes      | —            | Viewport width.                                                             |
+| `size.height`     | integer, px                   | yes      | —            | Viewport height.                                                            |
+| `format`          | `"full"` \| `"a4"`            | no       | `"full"`     | `full`: one page, `size.width` wide and as tall as the content. `a4`: the layout is scaled to the sheet width and split into A4 pages. |
+| `orientation`     | `"portrait"` \| `"landscape"` | no       | `"portrait"` | Sheet orientation for the `a4` format.                                      |
+
+Example:
+
+```bash
+curl -X POST http://localhost:8000/generate-pdf \
+  -H "Content-Type: application/json" \
+  -d '{
+        "currentPage": "https://example.com/report",
+        "currentLanguage": "en",
+        "size": { "width": 1440, "height": 800 },
+        "format": "a4",
+        "orientation": "portrait"
+      }' \
+  --output generated.pdf
+```
+
+Response: `200 application/pdf`, downloaded as `generated.pdf`.
+
+### `POST /generate-pdf-html` — PDF from HTML
+
+Request body:
+
+| Field         | Type                          | Required | Default          | Description                                                     |
+| ------------- | ----------------------------- | -------- | ---------------- | --------------------------------------------------------------- |
+| `html`        | string, up to 20 MiB          | yes      | —                | Complete HTML document with inline CSS, fonts and images.       |
+| `orientation` | `"portrait"` \| `"landscape"` | no       | `"portrait"`     | A4 sheet orientation.                                           |
+| `filename`    | string, up to 200 chars       | no       | `"document.pdf"` | Name of the downloaded file. `.pdf` is appended when missing; non-ASCII names are supported. |
+
+The page is printed with print media styles, and its own `@page` rule (size, margins,
+margin boxes such as page numbers) takes precedence over the A4 default.
+
+Example:
+
+```bash
+curl -X POST http://localhost:8000/generate-pdf-html \
+  -H "Content-Type: application/json" \
+  -d '{
+        "html": "<!doctype html><html><head><style>@page { margin: 20mm }</style></head><body><h1>Hello</h1></body></html>",
+        "filename": "hello"
+      }' \
+  --output hello.pdf
+```
+
+### Errors
+
+| Status | When                                                                 |
+| ------ | -------------------------------------------------------------------- |
+| `422`  | The request body fails validation (missing field, bad URL, etc.).    |
+| `500`  | Rendering failed; `detail` contains `Failed to generate PDF: <reason>`. |
+
+## How rendering works
+
+Each request launches a fresh headless Chromium instance, which is closed when the request ends.
+
+**From a URL** (`/generate-pdf`):
+
+1. Adds `lang=<currentLanguage>` to the URL.
+2. Sets the viewport to `size.width × size.height`.
+3. Navigates and waits for network idle (timeout 30 s), then for `<body>` (10 s),
+   then pauses 2 s more for animations and lazy content.
+4. Prints:
+   - `full` — page width = viewport width, page height = height of `<body>`;
+   - `a4` — scale = A4 width (794 px portrait / 1123 px landscape at 96 DPI) ÷ viewport
+     width, clamped to `0.1–1.0`.
+
+**From HTML** (`/generate-pdf-html`):
+
+1. Sets the viewport to the A4 sheet size at 96 DPI, so the layout is printed at scale 1.
+2. Loads the HTML (timeout 30 s) and waits until embedded fonts are ready.
+3. Switches to print media and prints to A4, honoring the document's `@page` rule.
+
+Backgrounds are always printed.
+
+## Deployment
+
+### Railway
+
+[`railway.json`](railway.json) builds the image from the [`Dockerfile`](Dockerfile) and restarts
+the service on failure (up to 10 times). Set `ALLOWED_ORIGINS` in the service variables;
+Railway provides `PORT`.
+
+### Heroku-like platforms
+
+[`Procfile`](Procfile) installs Chromium on start and runs uvicorn on `$PORT`.
+
+### Docker
+
+The image is based on `python:3.11-slim`, installs the system libraries Chromium needs and
+listens on `$PORT` (default `8000`).
+
+## Project structure
+
+```
+.
+├── main.py              # ASGI entry point (uvicorn main:app)
+├── app/
+│   ├── __init__.py      # Application factory, CORS setup, logging
+│   ├── config.py        # Settings from environment + rendering constants
+│   ├── models.py        # Request / response schemas (Pydantic)
+│   ├── pdf_service.py   # Rendering with Playwright / Chromium
+│   └── routes.py        # HTTP endpoints
+├── Dockerfile
+├── Procfile
+├── railway.json
+├── requirements.txt
+└── .env.example
+```

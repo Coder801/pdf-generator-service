@@ -24,7 +24,7 @@ ENV/
 .env.local
 .env.*.local
 
-# PDF files (если не нужно коммитить сгенерированные PDF)
+# Generated PDF files
 *.pdf
 
 # Logs
