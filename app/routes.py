@@ -18,7 +18,7 @@ def _content_disposition(filename: str) -> str:
     """Build an ``attachment`` header value that supports non-ASCII file names (RFC 6266)."""
     name = filename if filename.lower().endswith(".pdf") else f"{filename}.pdf"
     ascii_name = name.encode("ascii", "ignore").decode() or "document.pdf"
-    return f'attachment; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(name)}'
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
 
 
 @router.get("/", response_model=HealthCheckResponse, tags=["health"])
@@ -56,7 +56,7 @@ async def generate_pdf(request: PDFRequest) -> Response:
         )
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {str(e)}") from e
 
 
 @router.post(
@@ -74,7 +74,7 @@ async def generate_pdf_html(request: PDFHtmlRequest) -> Response:
     try:
         pdf_buffer = await generate_pdf_from_html(request.html, request.orientation)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {str(e)}") from e
 
     return Response(
         content=pdf_buffer,

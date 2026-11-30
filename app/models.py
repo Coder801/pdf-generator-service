@@ -14,7 +14,9 @@ Orientation = Literal["portrait", "landscape"]
 class PDFSize(BaseModel):
     """Browser viewport size used to render the page, in CSS pixels."""
 
-    width: int = Field(description="Viewport width in px; also the PDF page width in `full` format.")
+    width: int = Field(
+        description="Viewport width in px; also the PDF page width in `full` format."
+    )
     height: int = Field(description="Viewport height in px.")
 
 
@@ -29,7 +31,9 @@ class PDFRequest(BaseModel):
     size: PDFSize
     format: PageFormat = Field(
         default="full",
-        description="`full` — one continuous page of the content height; `a4` — split into A4 sheets.",
+        description=(
+            "`full` — one continuous page of the content height; `a4` — split into A4 sheets."
+        ),
     )
     orientation: Orientation = Field(
         default="portrait",
@@ -47,7 +51,9 @@ class PDFHtmlRequest(BaseModel):
     html: str = Field(
         min_length=1,
         max_length=MAX_HTML_BYTES,
-        description="Complete, self-contained HTML document (inline CSS, embedded fonts and images).",
+        description=(
+            "Complete, self-contained HTML document (inline CSS, embedded fonts and images)."
+        ),
     )
     orientation: Orientation = Field(default="portrait", description="A4 sheet orientation.")
     filename: str = Field(

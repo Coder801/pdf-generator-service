@@ -46,14 +46,16 @@ def add_lang_param(url: str, lang: str) -> str:
     params["lang"] = [lang]
 
     new_query = urlencode(params, doseq=True)
-    return urlunparse((
-        parsed.scheme,
-        parsed.netloc,
-        parsed.path,
-        parsed.params,
-        new_query,
-        parsed.fragment,
-    ))
+    return urlunparse(
+        (
+            parsed.scheme,
+            parsed.netloc,
+            parsed.path,
+            parsed.params,
+            new_query,
+            parsed.fragment,
+        )
+    )
 
 
 async def generate_pdf_from_html(html: str, orientation: Orientation = "portrait") -> bytes:
@@ -120,7 +122,9 @@ async def generate_pdf_from_url(
             await page.set_viewport_size({"width": width, "height": height})
 
             logger.info("Attempting to navigate to: %s", url_with_lang)
-            await page.goto(url_with_lang, wait_until="networkidle", timeout=settings.NAVIGATION_TIMEOUT)
+            await page.goto(
+                url_with_lang, wait_until="networkidle", timeout=settings.NAVIGATION_TIMEOUT
+            )
             logger.info("Successfully loaded: %s", url)
 
             await page.wait_for_selector("body", timeout=settings.DEFAULT_TIMEOUT)

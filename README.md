@@ -21,6 +21,9 @@ Built with FastAPI; ships with a Dockerfile and a Railway config.
 - [How rendering works](#how-rendering-works)
 - [Deployment](#deployment)
 - [Project structure](#project-structure)
+- [Development](#development)
+- [Roadmap](#roadmap)
+- [License](#license)
 
 ## Quick start
 
@@ -187,6 +190,26 @@ listens on `$PORT` (default `8000`).
 ├── Dockerfile
 ├── Procfile
 ├── railway.json
-├── requirements.txt
+├── requirements.txt     # Runtime dependencies (pinned)
+├── requirements-dev.txt # Runtime + development tools
+├── pyproject.toml       # Project metadata, ruff and pytest settings
 └── .env.example
 ```
+
+## Development
+
+```bash
+pip install -r requirements-dev.txt
+playwright install chromium
+
+ruff check .         # lint
+ruff format .        # format
+```
+
+## Roadmap
+
+Planned work is tracked in [ROADMAP.md](ROADMAP.md).
+
+## License
+
+[MIT](LICENSE)

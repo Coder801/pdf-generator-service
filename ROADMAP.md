@@ -1,0 +1,88 @@
+# Roadmap
+
+Goal: a live demo anyone can try, and a repository that shows production-grade practices.
+
+Legend: `[x]` done · `[ ]` to do
+
+---
+
+## Stage 0 — Repository setup
+
+- [x] Pin dependency versions (`requirements.txt`), separate dev tools (`requirements-dev.txt`)
+- [x] Add `pyproject.toml` with ruff and pytest configuration
+- [x] Add `LICENSE` (MIT)
+- [x] Lint and format the code with ruff
+
+**Done when:** `ruff check .` passes and dependencies install with one command.
+
+## Stage 1 — Demo web interface
+
+- [ ] Serve a UI page at `GET /` from FastAPI; move the health check to `GET /health`
+      (update the Railway health check path)
+- [ ] Two tabs: **From URL** (URL, viewport width, `full`/`a4`, orientation) and
+      **From HTML** (editor, file name, orientation)
+- [ ] "Generate" button with a loading state, in-page PDF preview and a download button
+- [ ] Ready-made examples: invoice, report with page numbers, landscape table
+- [ ] Clear error messages (timeout, invalid URL, HTML too large)
+- [ ] Mobile-friendly layout and dark theme
+
+**Done when:** anyone can open the page and get a PDF from an example in one click.
+
+## Stage 2 — Security and resilience
+
+- [ ] **SSRF protection**
+  - [ ] Resolve the host and reject loopback, private (`10/8`, `172.16/12`, `192.168/16`),
+        link-local (`169.254/16`, cloud metadata) and reserved ranges, IPv4 and IPv6
+  - [ ] Intercept every page request (`page.route`) — redirects, images, scripts — and block
+        those that go to internal networks
+  - [ ] HTML mode: block all external requests (the document must be self-contained)
+  - [ ] Remove `--disable-web-security`
+- [ ] **Rate limiting** per IP (e.g. 10 requests/minute) with a clear `429` response
+- [ ] **Concurrency limit**: at most N browsers at once (`asyncio.Semaphore`), wait in a queue,
+      `503` when the wait times out
+- [ ] **No internal details in errors**: log the exception, return a short code and message
+- [ ] **Input limits**: bounds for `size.width` / `size.height` (e.g. 320–3840), overall
+      request timeout
+
+**Done when:** requests to `http://localhost`, `http://169.254.169.254` or a page redirecting
+to an internal address are rejected, and 50 parallel requests do not crash the container.
+
+## Stage 3 — Tests and CI
+
+- [ ] Unit tests: `add_lang_param`, `_content_disposition`, model validation, SSRF filter
+- [ ] API tests with `TestClient`: `200`, `422`, `429`, `503`, response headers
+- [ ] Integration tests with real Chromium: response starts with `%PDF`, A4 page size,
+      orientation
+- [ ] GitHub Actions: ruff, tests and Docker image build on every push and PR
+- [ ] CI and coverage badges in the README
+
+**Done when:** CI is green and coverage is above 80%.
+
+## Stage 4 — Deployment and observability
+
+- [ ] Deploy to Railway with environment variables and 1–2 GB of memory
+- [ ] Health check in `railway.json` pointing to `/health`
+- [ ] Structured logs: generation time, mode, PDF size (never the HTML content)
+- [ ] Custom domain or subdomain (optional)
+- [ ] Check the demo on a phone
+
+**Done when:** the public link works reliably.
+
+## Stage 5 — Portfolio presentation
+
+- [ ] Demo link, screenshot and GIF at the top of the README
+- [ ] "Design notes" section: why two modes, how the A4 scale is computed, how SSRF
+      protection works, why the number of browsers is limited
+- [ ] Architecture diagram: client → FastAPI → limits → Chromium → PDF
+- [ ] GitHub description and topics (`fastapi`, `playwright`, `pdf`, `python`)
+
+**Done when:** within 30 seconds of opening the README it is clear what the project is,
+how to try it and what is technically interesting about it.
+
+## Stage 6 — Extras (optional)
+
+- [ ] Browser pool: one running Chromium, a new context per request; before/after
+      benchmark (time and memory) in the README
+- [ ] Prometheus metrics at `/metrics`
+- [ ] Templates: `POST /templates/invoice` renders a PDF from JSON data with Jinja2
+- [ ] Smaller Docker image with a multi-stage build
