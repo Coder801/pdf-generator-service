@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PDF Generator</title>
+    <meta name="description" content="Turn a web page or an HTML document into a PDF." />
+    <meta name="color-scheme" content="light dark" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%232563eb' d='M8 2h11l7 7v19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z'/%3E%3Cpath fill='%23fff' opacity='.6' d='M19 2v7h7z'/%3E%3Crect x='10' y='15' width='12' height='2' rx='1' fill='%23fff'/%3E%3Crect x='10' y='20' width='9' height='2' rx='1' fill='%23fff'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="brand" href="/">
+          <svg class="brand__icon" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M8 2h11l7 7v19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" />
+            <path class="brand__fold" d="M19 2v7h7z" />
+          </svg>
+          PDF Generator
+        </a>
+        <nav class="site-nav">
+          <a href="/docs">API docs</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="intro">
+        <h1>Turn a web page into a PDF</h1>
+        <p>
+          Paste a link or an HTML document. The page is rendered in headless Chromium, so the
+          PDF looks exactly as it does in the browser.
+        </p>
+      </section>
+
+      <div class="layout">
+        <form id="pdf-form" class="card form" novalidate>
+          <div class="tabs" role="tablist" aria-label="Source">
+            <button type="button" role="tab" id="tab-url" data-mode="url" aria-controls="panel-url" aria-selected="true">
+              From URL
+            </button>
+            <button type="button" role="tab" id="tab-html" data-mode="html" aria-controls="panel-html" aria-selected="false" tabindex="-1">
+              From HTML
+            </button>
+          </div>
+
+          <!-- From URL -->
+          <fieldset id="panel-url" class="panel" role="tabpanel" aria-labelledby="tab-url">
+            <div class="field">
+              <label for="url">Page URL</label>
+              <input id="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com" required />
+              <div class="chips" aria-label="Examples">
+                <span class="chips__label">Try:</span>
+                <button type="button" class="chip" data-url="https://example.com">example.com</button>
+                <button type="button" class="chip" data-url="https://en.wikipedia.org/wiki/PDF">Wikipedia: PDF</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="width">Width, px</label>
+                <input id="width" type="number" inputmode="numeric" min="1" step="1" value="1440" required />
+              </div>
+              <div class="field">
+                <label for="height">Height, px</label>
+                <input id="height" type="number" inputmode="numeric" min="1" step="1" value="800" required />
+              </div>
+              <div class="field">
+                <label for="lang">Language</label>
+                <input id="lang" type="text" value="en" maxlength="16" autocomplete="off" spellcheck="false" />
+              </div>
+            </div>
+
+            <fieldset class="field">
+              <legend>Format</legend>
+              <div class="segmented">
+                <label><input type="radio" name="url-format" value="full" checked /><span>One long page</span></label>
+                <label><input type="radio" name="url-format" value="a4" /><span>A4 pages</span></label>
+              </div>
+            </fieldset>
+
+            <fieldset id="url-orientation" class="field" disabled>
+              <legend>Orientation <span class="hint">for A4</span></legend>
+              <div class="segmented">
+                <label><input type="radio" name="url-orientation" value="portrait" checked /><span>Portrait</span></label>
+                <label><input type="radio" name="url-orientation" value="landscape" /><span>Landscape</span></label>
+              </div>
+            </fieldset>
+          </fieldset>
+
+          <!-- From HTML -->
+          <fieldset id="panel-html" class="panel" role="tabpanel" aria-labelledby="tab-html" hidden disabled>
+            <div class="chips" aria-label="Examples">
+              <span class="chips__label">Examples:</span>
+              <button type="button" class="chip" data-example="invoice" data-orientation="portrait" data-filename="invoice">Invoice</button>
+              <button type="button" class="chip" data-example="report" data-orientation="portrait" data-filename="quarterly-report">Report with page numbers</button>
+              <button type="button" class="chip" data-example="landscape-table" data-orientation="landscape" data-filename="sales-table">Landscape table</button>
+            </div>
+
+            <div class="field">
+              <div class="field__head">
+                <label for="html">HTML document</label>
+                <span id="html-size" class="hint" aria-live="polite">0 B of 20 MB</span>
+              </div>
+              <textarea id="html" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" required
+                placeholder="<!doctype html>&#10;<html>&#10;  <head><style>@page { margin: 20mm }</style></head>&#10;  <body><h1>Hello</h1></body>&#10;</html>"></textarea>
+              <p class="hint">
+                Use a self-contained document: inline CSS, embedded fonts and images. The
+                <code>@page</code> rule sets the paper, margins and page numbers.
+              </p>
+            </div>
+
+            <div class="field-row field-row--wide">
+              <div class="field">
+                <label for="filename">File name</label>
+                <input id="filename" type="text" value="document" maxlength="200" autocomplete="off" spellcheck="false" />
+              </div>
+              <fieldset class="field">
+                <legend>Orientation</legend>
+                <div class="segmented">
+                  <label><input type="radio" name="html-orientation" value="portrait" checked /><span>Portrait</span></label>
+                  <label><input type="radio" name="html-orientation" value="landscape" /><span>Landscape</span></label>
+                </div>
+              </fieldset>
+            </div>
+          </fieldset>
+
+          <button id="submit" type="submit" class="button button--primary">
+            <span class="button__label">Generate PDF</span>
+          </button>
+        </form>
+
+        <section class="card preview" aria-label="Result">
+          <div id="view-empty" class="preview__state">
+            <svg class="preview__icon" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M13 5h16l10 10v26a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" />
+              <path d="M29 5v10h10M17 26h14M17 32h10" />
+            </svg>
+            <p class="preview__title">Your PDF will appear here</p>
+            <p class="hint">Fill in the form or pick an example, then press <strong>Generate PDF</strong>.</p>
+          </div>
+
+          <div id="view-loading" class="preview__state" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <p class="preview__title">Rendering…</p>
+            <p class="hint">Opening the page in Chromium. This usually takes a few seconds.</p>
+          </div>
+
+          <div id="view-error" class="preview__state" hidden>
+            <div class="alert" role="alert">
+              <p id="error-message" class="alert__title"></p>
+              <details id="error-details-wrap" hidden>
+                <summary>Details</summary>
+                <pre id="error-details"></pre>
+              </details>
+            </div>
+          </div>
+
+          <div id="view-result" class="preview__result" hidden>
+            <div class="preview__toolbar">
+              <span id="result-meta" class="hint"></span>
+              <div class="preview__actions">
+                <a id="result-open" class="button" href="#" target="_blank" rel="noopener">Open</a>
+                <a id="result-download" class="button button--primary" href="#" download>Download</a>
+              </div>
+            </div>
+            <iframe id="result-frame" title="PDF preview"></iframe>
+          </div>
+
+          <p id="status" class="visually-hidden" aria-live="polite"></p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        Built with FastAPI and Playwright · <a href="/docs">API docs</a> · MIT License
+      </div>
+    </footer>
+  </body>
+</html>

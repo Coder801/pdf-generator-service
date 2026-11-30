@@ -5,6 +5,10 @@ the rest are constants tuned for rendering pages with headless Chromium.
 """
 
 import os
+from pathlib import Path
+
+#: Directory with the demo web interface and example documents.
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 def _env_flag(name: str, default: str = "false") -> bool:

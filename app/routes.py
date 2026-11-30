@@ -3,9 +3,9 @@
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 
-from app.config import settings
+from app.config import STATIC_DIR, settings
 from app.models import HealthCheckResponse, PDFHtmlRequest, PDFRequest
 from app.pdf_service import generate_pdf_from_html, generate_pdf_from_url
 
@@ -21,7 +21,13 @@ def _content_disposition(filename: str) -> str:
     return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
 
 
-@router.get("/", response_model=HealthCheckResponse, tags=["health"])
+@router.get("/", include_in_schema=False)
+async def index() -> FileResponse:
+    """Demo web interface."""
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@router.get("/health", response_model=HealthCheckResponse, tags=["health"])
 async def health_check() -> HealthCheckResponse:
     """Health check endpoint."""
     return HealthCheckResponse(

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sales by Region and Product — 2026</title>
+<style>
+  /* Landscape sheet; the table header repeats on every page */
+  @page {
+    size: A4 landscape;
+    margin: 14mm 12mm 16mm;
+    @bottom-left {
+      content: "Acme Cloud · Sales 2026, EUR thousand";
+      font: 7.5pt Arial, "Liberation Sans", sans-serif;
+      color: #8c959f;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font: 7.5pt Arial, "Liberation Sans", sans-serif;
+      color: #8c959f;
+    }
+  }
+
+  body { margin: 0; font: 8.5pt/1.4 Arial, "Liberation Sans", sans-serif; color: #1f2328; }
+  h1 { margin: 0 0 2px; font-size: 15pt; letter-spacing: -0.01em; }
+  .sub { margin: 0 0 12px; color: #57606a; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  th { padding: 5px 6px; background: #1f2328; color: #fff; font-weight: 700; text-align: left; }
+  td { padding: 4px 6px; border-bottom: 1px solid #eaeef2; }
+  tbody tr:nth-child(even) td { background: #f6f8fa; }
+  tr { break-inside: avoid; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th.num { text-align: right; }
+  .total { font-weight: 700; }
+  tfoot td { padding-top: 6px; border-top: 2px solid #1f2328; border-bottom: 0; font-weight: 700; }
+</style>
+</head>
+<body>
+  <h1>Sales by region and product, 2026</h1>
+  <p class="sub">Monthly revenue, EUR thousand. Sample data — all figures are fictional.</p>
+
+  <table>
+    <thead>
+      <tr><th>Region</th><th>Product</th><th class="num">Jan</th><th class="num">Feb</th><th class="num">Mar</th><th class="num">Apr</th><th class="num">May</th><th class="num">Jun</th><th class="num">Jul</th><th class="num">Aug</th><th class="num">Sep</th><th class="num">Oct</th><th class="num">Nov</th><th class="num">Dec</th><th class="num">Total</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>North</td><td>Starter plan</td><td class="num">24</td><td class="num">29</td><td class="num">34</td><td class="num">25</td><td class="num">27</td><td class="num">35</td><td class="num">29</td><td class="num">34</td><td class="num">39</td><td class="num">31</td><td class="num">40</td><td class="num">36</td><td class="num total">383</td></tr>
+      <tr><td>North</td><td>Team plan</td><td class="num">5</td><td class="num">10</td><td class="num">11</td><td class="num">6</td><td class="num">8</td><td class="num">7</td><td class="num">14</td><td class="num">12</td><td class="num">7</td><td class="num">16</td><td class="num">8</td><td class="num">11</td><td class="num total">115</td></tr>
+      <tr><td>North</td><td>Business plan</td><td class="num">52</td><td class="num">53</td><td class="num">45</td><td class="num">56</td><td class="num">58</td><td class="num">56</td><td class="num">52</td><td class="num">57</td><td class="num">55</td><td class="num">65</td><td class="num">61</td><td class="num">64</td><td class="num total">674</td></tr>
+      <tr><td>North</td><td>Add-on: Storage</td><td class="num">30</td><td class="num">37</td><td class="num">31</td><td class="num">41</td><td class="num">37</td><td class="num">42</td><td class="num">45</td><td class="num">38</td><td class="num">39</td><td class="num">48</td><td class="num">49</td><td class="num">51</td><td class="num total">488</td></tr>
+      <tr><td>North</td><td>Add-on: Support</td><td class="num">19</td><td class="num">16</td><td class="num">23</td><td class="num">27</td><td class="num">18</td><td class="num">26</td><td class="num">18</td><td class="num">28</td><td class="num">23</td><td class="num">27</td><td class="num">31</td><td class="num">30</td><td class="num total">286</td></tr>
+      <tr><td>North</td><td>Add-on: SSO</td><td class="num">41</td><td class="num">35</td><td class="num">38</td><td class="num">42</td><td class="num">41</td><td class="num">40</td><td class="num">40</td><td class="num">41</td><td class="num">51</td><td class="num">42</td><td class="num">52</td><td class="num">54</td><td class="num total">517</td></tr>
+      <tr><td>North</td><td>Training</td><td class="num">18</td><td class="num">27</td><td class="num">23</td><td class="num">27</td><td class="num">27</td><td class="num">26</td><td class="num">33</td><td class="num">30</td><td class="num">27</td><td class="num">33</td><td class="num">26</td><td class="num">27</td><td class="num total">324</td></tr>
+      <tr><td>North</td><td>Consulting</td><td class="num">40</td><td class="num">37</td><td class="num">49</td><td class="num">43</td><td class="num">42</td><td class="num">48</td><td class="num">48</td><td class="num">44</td><td class="num">55</td><td class="num">48</td><td class="num">60</td><td class="num">57</td><td class="num total">571</td></tr>
+      <tr><td>North</td><td>Integrations</td><td class="num">50</td><td class="num">45</td><td class="num">46</td><td class="num">54</td><td class="num">49</td><td class="num">55</td><td class="num">54</td><td class="num">58</td><td class="num">62</td><td class="num">59</td><td class="num">54</td><td class="num">56</td><td class="num total">642</td></tr>
+      <tr><td>North</td><td>API usage</td><td class="num">26</td><td class="num">31</td><td class="num">31</td><td class="num">23</td><td class="num">23</td><td class="num">34</td><td class="num">35</td><td class="num">29</td><td class="num">36</td><td class="num">36</td><td class="num">38</td><td class="num">36</td><td class="num total">378</td></tr>
+      <tr><td>South</td><td>Starter plan</td><td class="num">31</td><td class="num">27</td><td class="num">32</td><td class="num">28</td><td class="num">24</td><td class="num">32</td><td class="num">30</td><td class="num">28</td><td class="num">36</td><td class="num">29</td><td class="num">36</td><td class="num">30</td><td class="num total">363</td></tr>
+      <tr><td>South</td><td>Team plan</td><td class="num">27</td><td class="num">20</td><td class="num">18</td><td class="num">28</td><td class="num">21</td><td class="num">25</td><td class="num">25</td><td class="num">27</td><td class="num">22</td><td class="num">24</td><td class="num">29</td><td class="num">29</td><td class="num total">295</td></tr>
+      <tr><td>South</td><td>Business plan</td><td class="num">41</td><td class="num">41</td><td class="num">46</td><td class="num">50</td><td class="num">47</td><td class="num">56</td><td class="num">52</td><td class="num">53</td><td class="num">59</td><td class="num">57</td><td class="num">55</td><td class="num">56</td><td class="num total">613</td></tr>
+      <tr><td>South</td><td>Add-on: Storage</td><td class="num">9</td><td class="num">9</td><td class="num">11</td><td class="num">18</td><td class="num">12</td><td class="num">9</td><td class="num">17</td><td class="num">19</td><td class="num">13</td><td class="num">15</td><td class="num">16</td><td class="num">12</td><td class="num total">160</td></tr>
+      <tr><td>South</td><td>Add-on: Support</td><td class="num">17</td><td class="num">20</td><td class="num">17</td><td class="num">22</td><td class="num">22</td><td class="num">19</td><td class="num">17</td><td class="num">26</td><td class="num">24</td><td class="num">25</td><td class="num">27</td><td class="num">28</td><td class="num total">264</td></tr>
+      <tr><td>South</td><td>Add-on: SSO</td><td class="num">49</td><td class="num">58</td><td class="num">65</td><td class="num">65</td><td class="num">69</td><td class="num">67</td><td class="num">67</td><td class="num">68</td><td class="num">70</td><td class="num">72</td><td class="num">69</td><td class="num">77</td><td class="num total">796</td></tr>
+      <tr><td>South</td><td>Training</td><td class="num">48</td><td class="num">44</td><td class="num">48</td><td class="num">48</td><td class="num">52</td><td class="num">57</td><td class="num">54</td><td class="num">55</td><td class="num">60</td><td class="num">66</td><td class="num">59</td><td class="num">61</td><td class="num total">652</td></tr>
+      <tr><td>South</td><td>Consulting</td><td class="num">11</td><td class="num">4</td><td class="num">11</td><td class="num">4</td><td class="num">8</td><td class="num">12</td><td class="num">4</td><td class="num">5</td><td class="num">7</td><td class="num">14</td><td class="num">11</td><td class="num">7</td><td class="num total">98</td></tr>
+      <tr><td>South</td><td>Integrations</td><td class="num">46</td><td class="num">49</td><td class="num">54</td><td class="num">52</td><td class="num">56</td><td class="num">51</td><td class="num">53</td><td class="num">61</td><td class="num">62</td><td class="num">64</td><td class="num">66</td><td class="num">64</td><td class="num total">678</td></tr>
+      <tr><td>South</td><td>API usage</td><td class="num">9</td><td class="num">8</td><td class="num">19</td><td class="num">13</td><td class="num">20</td><td class="num">13</td><td class="num">17</td><td class="num">21</td><td class="num">13</td><td class="num">19</td><td class="num">12</td><td class="num">15</td><td class="num total">179</td></tr>
+      <tr><td>East</td><td>Starter plan</td><td class="num">40</td><td class="num">38</td><td class="num">49</td><td class="num">47</td><td class="num">41</td><td class="num">54</td><td class="num">52</td><td class="num">49</td><td class="num">56</td><td class="num">49</td><td class="num">60</td><td class="num">55</td><td class="num total">590</td></tr>
+      <tr><td>East</td><td>Team plan</td><td class="num">40</td><td class="num">38</td><td class="num">43</td><td class="num">51</td><td class="num">44</td><td class="num">50</td><td class="num">52</td><td class="num">57</td><td class="num">54</td><td class="num">53</td><td class="num">59</td><td class="num">54</td><td class="num total">595</td></tr>
+      <tr><td>East</td><td>Business plan</td><td class="num">53</td><td class="num">55</td><td class="num">56</td><td class="num">49</td><td class="num">60</td><td class="num">52</td><td class="num">57</td><td class="num">64</td><td class="num">66</td><td class="num">59</td><td class="num">60</td><td class="num">67</td><td class="num total">698</td></tr>
+      <tr><td>East</td><td>Add-on: Storage</td><td class="num">38</td><td class="num">45</td><td class="num">36</td><td class="num">37</td><td class="num">50</td><td class="num">44</td><td class="num">48</td><td class="num">47</td><td class="num">47</td><td class="num">56</td><td class="num">56</td><td class="num">53</td><td class="num total">557</td></tr>
+      <tr><td>East</td><td>Add-on: Support</td><td class="num">42</td><td class="num">42</td><td class="num">38</td><td class="num">39</td><td class="num">36</td><td class="num">39</td><td class="num">39</td><td class="num">42</td><td class="num">47</td><td class="num">44</td><td class="num">48</td><td class="num">47</td><td class="num total">503</td></tr>
+      <tr><td>East</td><td>Add-on: SSO</td><td class="num">41</td><td class="num">42</td><td class="num">35</td><td class="num">43</td><td class="num">47</td><td class="num">44</td><td class="num">52</td><td class="num">51</td><td class="num">44</td><td class="num">54</td><td class="num">46</td><td class="num">53</td><td class="num total">552</td></tr>
+      <tr><td>East</td><td>Training</td><td class="num">63</td><td class="num">66</td><td class="num">59</td><td class="num">65</td><td class="num">62</td><td class="num">68</td><td class="num">76</td><td class="num">76</td><td class="num">73</td><td class="num">71</td><td class="num">84</td><td class="num">85</td><td class="num total">848</td></tr>
+      <tr><td>East</td><td>Consulting</td><td class="num">34</td><td class="num">34</td><td class="num">40</td><td class="num">31</td><td class="num">43</td><td class="num">35</td><td class="num">36</td><td class="num">37</td><td class="num">36</td><td class="num">39</td><td class="num">48</td><td class="num">47</td><td class="num total">460</td></tr>
+      <tr><td>East</td><td>Integrations</td><td class="num">63</td><td class="num">57</td><td class="num">66</td><td class="num">68</td><td class="num">68</td><td class="num">73</td><td class="num">70</td><td class="num">69</td><td class="num">78</td><td class="num">80</td><td class="num">76</td><td class="num">76</td><td class="num total">844</td></tr>
+      <tr><td>East</td><td>API usage</td><td class="num">14</td><td class="num">13</td><td class="num">13</td><td class="num">4</td><td class="num">11</td><td class="num">14</td><td class="num">6</td><td class="num">10</td><td class="num">7</td><td class="num">8</td><td class="num">5</td><td class="num">9</td><td class="num total">114</td></tr>
+      <tr><td>West</td><td>Starter plan</td><td class="num">19</td><td class="num">24</td><td class="num">19</td><td class="num">29</td><td class="num">27</td><td class="num">24</td><td class="num">23</td><td class="num">28</td><td class="num">27</td><td class="num">24</td><td class="num">22</td><td class="num">34</td><td class="num total">300</td></tr>
+      <tr><td>West</td><td>Team plan</td><td class="num">31</td><td class="num">35</td><td class="num">35</td><td class="num">35</td><td class="num">34</td><td class="num">37</td><td class="num">32</td><td class="num">39</td><td class="num">34</td><td class="num">41</td><td class="num">42</td><td class="num">36</td><td class="num total">431</td></tr>
+      <tr><td>West</td><td>Business plan</td><td class="num">42</td><td class="num">33</td><td class="num">42</td><td class="num">34</td><td class="num">47</td><td class="num">48</td><td class="num">40</td><td class="num">41</td><td class="num">42</td><td class="num">48</td><td class="num">52</td><td class="num">55</td><td class="num total">524</td></tr>
+      <tr><td>West</td><td>Add-on: Storage</td><td class="num">17</td><td class="num">10</td><td class="num">15</td><td class="num">21</td><td class="num">19</td><td class="num">20</td><td class="num">20</td><td class="num">20</td><td class="num">25</td><td class="num">26</td><td class="num">15</td><td class="num">23</td><td class="num total">231</td></tr>
+      <tr><td>West</td><td>Add-on: Support</td><td class="num">8</td><td class="num">8</td><td class="num">10</td><td class="num">6</td><td class="num">19</td><td class="num">8</td><td class="num">15</td><td class="num">15</td><td class="num">16</td><td class="num">8</td><td class="num">21</td><td class="num">10</td><td class="num total">144</td></tr>
+      <tr><td>West</td><td>Add-on: SSO</td><td class="num">35</td><td class="num">40</td><td class="num">41</td><td class="num">43</td><td class="num">43</td><td class="num">39</td><td class="num">49</td><td class="num">43</td><td class="num">47</td><td class="num">49</td><td class="num">51</td><td class="num">56</td><td class="num total">536</td></tr>
+      <tr><td>West</td><td>Training</td><td class="num">40</td><td class="num">36</td><td class="num">46</td><td class="num">44</td><td class="num">41</td><td class="num">47</td><td class="num">43</td><td class="num">48</td><td class="num">45</td><td class="num">50</td><td class="num">46</td><td class="num">53</td><td class="num total">539</td></tr>
+      <tr><td>West</td><td>Consulting</td><td class="num">35</td><td class="num">32</td><td class="num">43</td><td class="num">37</td><td class="num">41</td><td class="num">37</td><td class="num">41</td><td class="num">49</td><td class="num">44</td><td class="num">53</td><td class="num">44</td><td class="num">56</td><td class="num total">512</td></tr>
+      <tr><td>West</td><td>Integrations</td><td class="num">22</td><td class="num">22</td><td class="num">22</td><td class="num">18</td><td class="num">15</td><td class="num">18</td><td class="num">17</td><td class="num">22</td><td class="num">19</td><td class="num">27</td><td class="num">18</td><td class="num">24</td><td class="num total">244</td></tr>
+      <tr><td>West</td><td>API usage</td><td class="num">35</td><td class="num">44</td><td class="num">39</td><td class="num">39</td><td class="num">49</td><td class="num">46</td><td class="num">49</td><td class="num">49</td><td class="num">49</td><td class="num">51</td><td class="num">50</td><td class="num">53</td><td class="num total">553</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2">All regions</td><td class="num">1,305</td><td class="num">1,314</td><td class="num">1,399</td><td class="num">1,412</td><td class="num">1,458</td><td class="num">1,507</td><td class="num">1,521</td><td class="num">1,590</td><td class="num">1,616</td><td class="num">1,680</td><td class="num">1,702</td><td class="num">1,747</td><td class="num">18,251</td></tr>
+    </tfoot>
+  </table>
+</body>
+</html>

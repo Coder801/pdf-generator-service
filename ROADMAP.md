@@ -17,14 +17,14 @@ Legend: `[x]` done · `[ ]` to do
 
 ## Stage 1 — Demo web interface
 
-- [ ] Serve a UI page at `GET /` from FastAPI; move the health check to `GET /health`
+- [x] Serve a UI page at `GET /` from FastAPI; move the health check to `GET /health`
       (update the Railway health check path)
-- [ ] Two tabs: **From URL** (URL, viewport width, `full`/`a4`, orientation) and
+- [x] Two tabs: **From URL** (URL, viewport width, `full`/`a4`, orientation) and
       **From HTML** (editor, file name, orientation)
-- [ ] "Generate" button with a loading state, in-page PDF preview and a download button
-- [ ] Ready-made examples: invoice, report with page numbers, landscape table
-- [ ] Clear error messages (timeout, invalid URL, HTML too large)
-- [ ] Mobile-friendly layout and dark theme
+- [x] "Generate" button with a loading state, in-page PDF preview and a download button
+- [x] Ready-made examples: invoice, report with page numbers, landscape table
+- [x] Clear error messages (timeout, invalid URL, HTML too large)
+- [x] Mobile-friendly layout and dark theme
 
 **Done when:** anyone can open the page and get a PDF from an example in one click.
 

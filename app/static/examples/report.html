@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quarterly Report — Q3 2026</title>
+<style>
+  /* Running header and page numbers come from @page margin boxes */
+  @page {
+    size: A4;
+    margin: 22mm 18mm 22mm;
+    @top-left {
+      content: "Acme Cloud · Quarterly Report Q3 2026";
+      font: 8pt Arial, "Liberation Sans", sans-serif;
+      color: #8c959f;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font: 8pt Arial, "Liberation Sans", sans-serif;
+      color: #8c959f;
+    }
+  }
+  /* No running header on the cover */
+  @page :first {
+    @top-left { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10.5pt/1.6 Georgia, "Liberation Serif", serif; color: #1f2328; }
+  h1, h2, h3, .kpi, table, figcaption { font-family: Arial, "Liberation Sans", sans-serif; }
+
+  .cover { padding-top: 40mm; }
+  .eyebrow { font: 700 9pt Arial, "Liberation Sans", sans-serif; letter-spacing: 0.12em;
+             text-transform: uppercase; color: #0969da; }
+  h1 { margin: 6px 0 10px; font-size: 30pt; line-height: 1.1; letter-spacing: -0.02em; }
+  .lead { font-size: 13pt; color: #424a53; max-width: 130mm; }
+
+  h2 { margin: 26px 0 8px; font-size: 15pt; letter-spacing: -0.01em; break-after: avoid; }
+  h3 { margin: 18px 0 6px; font-size: 11.5pt; break-after: avoid; }
+  p { margin: 0 0 10px; orphans: 3; widows: 3; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 26px 0; }
+  .kpi { padding: 12px; border: 1px solid #d0d7de; border-radius: 8px; break-inside: avoid; }
+  .kpi b { display: block; font-size: 18pt; letter-spacing: -0.02em; }
+  .kpi span { color: #57606a; font-size: 8.5pt; }
+  .up { color: #1a7f37; font-size: 8.5pt; font-weight: 700; }
+
+  figure { margin: 18px 0; break-inside: avoid; }
+  figcaption { margin-top: 6px; color: #57606a; font-size: 8.5pt; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  th { padding: 6px 8px; border-bottom: 1.5px solid #1f2328; text-align: left; }
+  td { padding: 6px 8px; border-bottom: 1px solid #eaeef2; }
+  tr { break-inside: avoid; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .new-page { break-before: page; }
+  .callout { margin: 16px 0; padding: 12px 14px; border-left: 3px solid #0969da; background: #f6f8fa; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="eyebrow">Quarterly report</div>
+  <h1>Q3 2026: steady growth and a faster platform</h1>
+  <p class="lead">Results of Acme Cloud for July–September 2026: customers, revenue,
+    reliability and the plan for the next quarter.</p>
+
+  <div class="kpis">
+    <div class="kpi"><b>53k</b><span>Monthly active users</span><div class="up">▲ 26% QoQ</div></div>
+    <div class="kpi"><b>€1.42M</b><span>Revenue</span><div class="up">▲ 18% QoQ</div></div>
+    <div class="kpi"><b>99.97%</b><span>Uptime</span><div class="up">▲ 0.05 pp</div></div>
+    <div class="kpi"><b>312 ms</b><span>p95 API latency</span><div class="up">▼ 21%</div></div>
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 520 200" width="100%" role="img" aria-label="Monthly active users, thousands">
+      <g font-family="Arial, Liberation Sans, sans-serif" font-size="11" fill="#57606a">
+        <line x1="40" y1="170" x2="510" y2="170" stroke="#d0d7de"/>
+        <line x1="40" y1="120" x2="510" y2="120" stroke="#eaeef2"/>
+        <line x1="40" y1="70"  x2="510" y2="70"  stroke="#eaeef2"/>
+        <line x1="40" y1="20"  x2="510" y2="20"  stroke="#eaeef2"/>
+        <text x="32" y="174" text-anchor="end">0</text>
+        <text x="32" y="124" text-anchor="end">20</text>
+        <text x="32" y="74"  text-anchor="end">40</text>
+        <text x="32" y="24"  text-anchor="end">60</text>
+
+        <rect x="70"  y="65.5" width="60" height="104.5" rx="3" fill="#b6d4fe"/>
+        <rect x="160" y="57"   width="60" height="113"   rx="3" fill="#b6d4fe"/>
+        <rect x="250" y="47.5" width="60" height="122.5" rx="3" fill="#0969da"/>
+        <rect x="340" y="43"   width="60" height="127"   rx="3" fill="#0969da"/>
+        <rect x="430" y="37.5" width="60" height="132.5" rx="3" fill="#0969da"/>
+
+        <text x="100" y="188" text-anchor="middle">May</text>
+        <text x="190" y="188" text-anchor="middle">Jun</text>
+        <text x="280" y="188" text-anchor="middle">Jul</text>
+        <text x="370" y="188" text-anchor="middle">Aug</text>
+        <text x="460" y="188" text-anchor="middle">Sep</text>
+        <g fill="#1f2328" font-weight="700">
+          <text x="100" y="60"   text-anchor="middle">41.8</text>
+          <text x="190" y="51"   text-anchor="middle">45.2</text>
+          <text x="280" y="42"   text-anchor="middle">49.0</text>
+          <text x="370" y="37"   text-anchor="middle">50.8</text>
+          <text x="460" y="32"   text-anchor="middle">53.0</text>
+        </g>
+      </g>
+    </svg>
+    <figcaption>Figure 1. Monthly active users, thousands. Dark bars — Q3 2026.</figcaption>
+  </figure>
+</section>
+
+<section class="new-page">
+  <h2>1. Summary</h2>
+  <p>The third quarter was the strongest in the company's history. Monthly active users grew
+    by a quarter, mostly thanks to the self-service onboarding launched in July. Revenue grew
+    more slowly than usage because most new customers started on the free plan; conversion to
+    paid plans is the main focus for Q4.</p>
+  <p>The platform became noticeably faster. After moving the API to the new database cluster,
+    the 95th percentile of response time dropped from 395 to 312 milliseconds, and the number
+    of incidents that customers noticed fell from five to two.</p>
+
+  <div class="callout"><strong>Key takeaway.</strong> Growth now comes from self-service sign-ups,
+    not from sales. The next step is to turn these users into paying customers.</div>
+
+  <h2>2. Customers</h2>
+  <h3>2.1 Acquisition</h3>
+  <p>New sign-ups came from three main channels. Organic search remained the largest source,
+    while referrals grew the fastest after the launch of the invite programme. Paid campaigns
+    were reduced in August as their cost per paying customer exceeded the target.</p>
+  <table>
+    <thead><tr><th>Channel</th><th class="num">Sign-ups</th><th class="num">Share</th><th class="num">Change QoQ</th></tr></thead>
+    <tbody>
+      <tr><td>Organic search</td><td class="num">7,420</td><td class="num">46%</td><td class="num">+14%</td></tr>
+      <tr><td>Referrals</td><td class="num">4,180</td><td class="num">26%</td><td class="num">+61%</td></tr>
+      <tr><td>Direct</td><td class="num">2,570</td><td class="num">16%</td><td class="num">+9%</td></tr>
+      <tr><td>Paid campaigns</td><td class="num">1,930</td><td class="num">12%</td><td class="num">−22%</td></tr>
+      <tr><td><strong>Total</strong></td><td class="num"><strong>16,100</strong></td><td class="num"><strong>100%</strong></td><td class="num"><strong>+19%</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.2 Retention</h3>
+  <p>Retention after 30 days improved from 41% to 47%. The biggest effect came from the new
+    project templates: users who started from a template were almost twice as likely to come back
+    in the second week. Churn among paying customers stayed at 1.8% per month.</p>
+  <p>Customer interviews point to two reasons for leaving: missing integrations with accounting
+    tools and the lack of granular permissions for larger teams. Both are planned for Q4.</p>
+
+  <h2>3. Revenue</h2>
+  <p>Revenue reached €1.42 million, 18% more than in the previous quarter. Annual plans now make
+    up 38% of recurring revenue, which improves cash flow and lowers churn. The average revenue
+    per paying account grew by 6% after the price update for the Team plan in July.</p>
+  <table>
+    <thead><tr><th>Plan</th><th class="num">Accounts</th><th class="num">Revenue, €k</th><th class="num">Change QoQ</th></tr></thead>
+    <tbody>
+      <tr><td>Starter</td><td class="num">2,310</td><td class="num">277</td><td class="num">+12%</td></tr>
+      <tr><td>Team</td><td class="num">940</td><td class="num">658</td><td class="num">+21%</td></tr>
+      <tr><td>Business</td><td class="num">118</td><td class="num">485</td><td class="num">+17%</td></tr>
+      <tr><td><strong>Total</strong></td><td class="num"><strong>3,368</strong></td><td class="num"><strong>1,420</strong></td><td class="num"><strong>+18%</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. Reliability and performance</h2>
+  <p>Uptime reached 99.97%, above the 99.9% promised to customers. The two incidents of the
+    quarter were caused by a certificate that expired on a staging domain shared with production
+    and by a slow database migration; both now have automated checks.</p>
+  <p>Moving the API to the new database cluster was the largest engineering project of the
+    quarter. Besides lower latency, it halved the time needed for nightly backups and made it
+    possible to restore any customer's data to a point in time within the last 14 days.</p>
+  <p>Page load time in the web application improved by 30% after splitting the code bundle and
+    caching static files at the edge. Mobile users benefited the most.</p>
+
+  <h2>5. Plan for Q4</h2>
+  <p>The fourth quarter focuses on turning free users into paying customers and on the needs of
+    larger teams:</p>
+  <ul>
+    <li>integrations with the three most requested accounting tools;</li>
+    <li>roles and granular permissions for teams of more than 20 people;</li>
+    <li>a guided trial of the Team plan inside the product;</li>
+    <li>an uptime target of 99.95% with public status reporting.</li>
+  </ul>
+  <p>The expected result is 60 thousand monthly active users and €1.6 million in revenue by the
+    end of the year.</p>
+</section>
+
+<section class="new-page">
+  <h2>Appendix. Monthly figures</h2>
+  <table>
+    <thead><tr><th>Metric</th><th class="num">July</th><th class="num">August</th><th class="num">September</th></tr></thead>
+    <tbody>
+      <tr><td>Monthly active users</td><td class="num">49,000</td><td class="num">50,800</td><td class="num">53,000</td></tr>
+      <tr><td>New sign-ups</td><td class="num">5,050</td><td class="num">5,210</td><td class="num">5,840</td></tr>
+      <tr><td>Paying accounts</td><td class="num">3,190</td><td class="num">3,270</td><td class="num">3,368</td></tr>
+      <tr><td>Revenue, €k</td><td class="num">455</td><td class="num">471</td><td class="num">494</td></tr>
+      <tr><td>Uptime</td><td class="num">99.95%</td><td class="num">99.98%</td><td class="num">99.99%</td></tr>
+      <tr><td>p95 API latency, ms</td><td class="num">348</td><td class="num">305</td><td class="num">284</td></tr>
+      <tr><td>Support tickets</td><td class="num">1,240</td><td class="num">1,180</td><td class="num">1,105</td></tr>
+      <tr><td>Median first response, h</td><td class="num">3.1</td><td class="num">2.6</td><td class="num">2.2</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top: 20px; color: #57606a; font-size: 9pt;">This is a sample document generated by
+    PDF Generator Service. The company and all figures are fictional.</p>
+</section>
+
+</body>
+</html>

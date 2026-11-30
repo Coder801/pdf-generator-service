@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invoice INV-2026-042</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 16mm 20mm;
+    @bottom-center {
+      content: "Page " counter(page) " of " counter(pages);
+      font: 8pt Arial, "Liberation Sans", sans-serif;
+      color: #8c959f;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10pt/1.5 Arial, "Liberation Sans", sans-serif; color: #1f2328; }
+
+  header { display: flex; justify-content: space-between; align-items: flex-start;
+           padding-bottom: 14px; border-bottom: 2px solid #1f2328; }
+  .brand { font-size: 17pt; font-weight: 700; letter-spacing: -0.02em; }
+  .brand small { display: block; font-size: 9pt; font-weight: 400; color: #57606a; letter-spacing: 0; }
+  h1 { margin: 0; font-size: 22pt; letter-spacing: -0.01em; text-align: right; }
+  .meta { text-align: right; color: #57606a; }
+
+  .parties { display: flex; gap: 32px; margin: 22px 0 26px; }
+  .parties > div { flex: 1; }
+  .label { margin-bottom: 4px; font-size: 7.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #57606a; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; background: #fff8c5;
+           color: #7d4e00; font-size: 8pt; font-weight: 700; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 6px 8px; border-bottom: 1px solid #d0d7de; text-align: left; font-size: 7.5pt;
+       letter-spacing: 0.06em; text-transform: uppercase; color: #57606a; }
+  td { padding: 9px 8px; border-bottom: 1px solid #eaeef2; vertical-align: top; }
+  td small { display: block; color: #57606a; }
+  tr { break-inside: avoid; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .totals { width: 48%; margin: 14px 0 0 auto; }
+  .totals td { padding: 4px 8px; border: 0; }
+  .totals .grand td { padding-top: 10px; border-top: 2px solid #1f2328; font-size: 12pt; font-weight: 700; }
+
+  .note { margin-top: 34px; padding: 12px 14px; border-radius: 6px; background: #f6f8fa; color: #424a53; }
+  .note p { margin: 0 0 4px; }
+  footer { margin-top: 28px; color: #8c959f; font-size: 8.5pt; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      Acme Design Studio
+      <small>12 Example Street, Springfield · hello@acme.example</small>
+    </div>
+    <div>
+      <h1>Invoice</h1>
+      <div class="meta">No. INV-2026-042</div>
+    </div>
+  </header>
+
+  <section class="parties">
+    <div>
+      <div class="label">Billed to</div>
+      <strong>Globex Corporation</strong><br>
+      Attn: Accounts Payable<br>
+      400 Market Avenue, Shelbyville
+    </div>
+    <div>
+      <div class="label">Issued</div>
+      1 December 2026
+      <div class="label" style="margin-top: 10px">Due</div>
+      31 December 2026
+    </div>
+    <div>
+      <div class="label">Status</div>
+      <span class="badge">Awaiting payment</span>
+      <div class="label" style="margin-top: 10px">Project</div>
+      Customer portal redesign
+    </div>
+  </section>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th class="num">Qty</th>
+        <th class="num">Rate, EUR</th>
+        <th class="num">Amount, EUR</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Discovery workshop<small>Goals, constraints and success metrics with stakeholders</small></td>
+        <td class="num">1</td>
+        <td class="num">800.00</td>
+        <td class="num">800.00</td>
+      </tr>
+      <tr>
+        <td>UX research and interviews<small>12 customer interviews, synthesis report</small></td>
+        <td class="num">16 h</td>
+        <td class="num">75.00</td>
+        <td class="num">1,200.00</td>
+      </tr>
+      <tr>
+        <td>Interface design<small>Dashboard, billing and settings screens, desktop and mobile</small></td>
+        <td class="num">40 h</td>
+        <td class="num">75.00</td>
+        <td class="num">3,000.00</td>
+      </tr>
+      <tr>
+        <td>Design system setup<small>Tokens, components and usage guidelines</small></td>
+        <td class="num">1</td>
+        <td class="num">1,500.00</td>
+        <td class="num">1,500.00</td>
+      </tr>
+      <tr>
+        <td>Front-end prototype<small>Clickable prototype for usability testing</small></td>
+        <td class="num">24 h</td>
+        <td class="num">80.00</td>
+        <td class="num">1,920.00</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td>Subtotal</td><td class="num">8,420.00</td></tr>
+    <tr><td>VAT 20%</td><td class="num">1,684.00</td></tr>
+    <tr class="grand"><td>Total due</td><td class="num">EUR 10,104.00</td></tr>
+  </table>
+
+  <div class="note">
+    <p><strong>Payment details</strong></p>
+    <p>Bank transfer to IBAN XX00 0000 0000 0000 0000 00, reference INV-2026-042.</p>
+    <p>Thank you for working with us!</p>
+  </div>
+
+  <footer>This is a sample document generated by PDF Generator Service. All names and numbers are fictional.</footer>
+</body>
+</html>

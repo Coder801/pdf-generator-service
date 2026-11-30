@@ -11,12 +11,13 @@ Two ways to produce a document:
   prints it to A4. Use this for pages behind a login: the browser in the service needs no
   session and no access to the client's network.
 
-Built with FastAPI; ships with a Dockerfile and a Railway config.
+Built with FastAPI; ships with a demo web interface, a Dockerfile and a Railway config.
 
 ## Contents
 
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
+- [Web interface](#web-interface)
 - [API](#api)
 - [How rendering works](#how-rendering-works)
 - [Deployment](#deployment)
@@ -47,7 +48,7 @@ playwright install chromium        # on Linux also: playwright install-deps chro
 DEV_MODE=true uvicorn main:app --reload
 ```
 
-The service listens on `http://localhost:8000`. Interactive API docs are at
+Open [`http://localhost:8000`](http://localhost:8000) for the demo web interface. Interactive API docs are at
 [`/docs`](http://localhost:8000/docs) (Swagger UI) and [`/redoc`](http://localhost:8000/redoc).
 
 ## Configuration
@@ -66,9 +67,21 @@ by itself. Pass the file explicitly, e.g. `docker run --env-file .env ...`.
 Rendering constants (default viewport, timeouts, post-load delay) live in
 [`app/config.py`](app/config.py).
 
+## Web interface
+
+`GET /` serves a demo page (plain HTML, CSS and JavaScript from [`app/static/`](app/static/),
+no build step):
+
+- **From URL** and **From HTML** tabs that call the two API endpoints below;
+- ready-made examples — an invoice, a multi-page report with a running header and page
+  numbers, a landscape table with a header repeated on every page
+  ([`app/static/examples/`](app/static/examples/));
+- in-page PDF preview with download, plain-language error messages;
+- mobile layout and dark theme.
+
 ## API
 
-### `GET /` — health check
+### `GET /health` — health check
 
 ```json
 { "status": "ok", "service": "PDF Generator", "dev_mode": false }
@@ -165,7 +178,7 @@ Backgrounds are always printed.
 
 [`railway.json`](railway.json) builds the image from the [`Dockerfile`](Dockerfile) and restarts
 the service on failure (up to 10 times). Set `ALLOWED_ORIGINS` in the service variables;
-Railway provides `PORT`.
+Railway provides `PORT` and checks `/health` before switching traffic to a new deployment.
 
 ### Heroku-like platforms
 
@@ -186,7 +199,12 @@ listens on `$PORT` (default `8000`).
 │   ├── config.py        # Settings from environment + rendering constants
 │   ├── models.py        # Request / response schemas (Pydantic)
 │   ├── pdf_service.py   # Rendering with Playwright / Chromium
-│   └── routes.py        # HTTP endpoints
+│   ├── routes.py        # HTTP endpoints
+│   └── static/          # Demo web interface
+│       ├── index.html
+│       ├── styles.css
+│       ├── app.js
+│       └── examples/    # Example HTML documents
 ├── Dockerfile
 ├── Procfile
 ├── railway.json
