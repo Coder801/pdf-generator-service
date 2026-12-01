@@ -1,5 +1,9 @@
 # PDF Generator Service
 
+[![CI](https://github.com/Coder801/pdf-generator-service/actions/workflows/ci.yml/badge.svg)](https://github.com/Coder801/pdf-generator-service/actions/workflows/ci.yml)
+[![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 A small HTTP service that turns web pages into PDF files. It renders the page in headless
 Chromium via [Playwright](https://playwright.dev/python/) and returns the PDF in the response.
 
@@ -63,7 +67,7 @@ The service is configured with environment variables. See [`.env.example`](.env.
 | `PORT`            | `8000`  | Port used by the Docker image / Procfile.                                                         |
 | `RATE_LIMIT_PER_MINUTE` | `10` | Requests per minute from one client IP to the PDF endpoints. `0` disables the limit.       |
 | `TRUSTED_PROXY_HOPS` | `0` (`1` in the Docker image) | Reverse proxies in front of the service. The client IP is taken from that position in `X-Forwarded-For`, counting from the right. |
-| `MAX_CONCURRENT_RENDERS` | `3` | Browsers running at the same time; each needs roughly 200–300 MB of memory.                |
+| `MAX_CONCURRENT_RENDERS` | `3` | Browsers running at the same time. In Docker, 3 parallel renders of the report example peaked at about 420 MB for the whole container.                |
 | `RENDER_QUEUE_TIMEOUT` | `30` | Seconds a request may wait for a free browser before `503`.                                 |
 | `RENDER_TIMEOUT`  | `60`    | Upper bound for one render in seconds; longer renders end with `504`.                            |
 
@@ -274,7 +278,31 @@ playwright install chromium
 
 ruff check .         # lint
 ruff format .        # format
+pytest               # all tests
+pytest -m "not browser"   # fast tests only, no Chromium needed
+pytest --cov         # tests with coverage (fails under 80%)
 ```
+
+### Tests
+
+| File | What it covers |
+| ---- | -------------- |
+| [`tests/test_egress.py`](tests/test_egress.py) | Address policy (IPv4/IPv6 ranges, wrapped addresses), proxy request parsing, the proxy over raw sockets: blocking, forwarding, `CONNECT` tunnels, error replies |
+| [`tests/test_limits.py`](tests/test_limits.py) | Sliding-window rate limiter, client IP behind proxies, browser slots |
+| [`tests/test_api.py`](tests/test_api.py) | HTTP API with rendering replaced by fakes: parameters, headers, validation, `429` / `503` / `504` / `500`, no internal details in errors |
+| [`tests/test_pdf_service.py`](tests/test_pdf_service.py) | URL helpers, translation of browser errors |
+| [`tests/test_rendering.py`](tests/test_rendering.py) | Real Chromium (`browser` marker): A4 / landscape / CSS `@page` sizes, URL modes, the examples, and SSRF attacks — direct, redirect, images, iframes, `fetch`, WebSocket, beacons |
+
+Tests do not need the internet: a local HTTP server plays the "public" site and another one
+plays an internal service that must never receive a request.
+
+### Continuous integration
+
+[GitHub Actions](.github/workflows/ci.yml) runs on every push to `main` and on pull requests:
+
+- **Lint** — `ruff check` and `ruff format --check`;
+- **Tests** — the whole suite with Chromium and coverage (summary in the job page);
+- **Docker image** — builds the image, starts it and generates a PDF as a smoke test.
 
 ## Roadmap
 

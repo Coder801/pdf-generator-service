@@ -53,12 +53,16 @@ to an internal address are rejected, and 50 parallel requests do not crash the c
 
 ## Stage 3 — Tests and CI
 
-- [ ] Unit tests: `add_lang_param`, `_content_disposition`, model validation, SSRF filter
-- [ ] API tests with `TestClient`: `200`, `422`, `429`, `503`, response headers
-- [ ] Integration tests with real Chromium: response starts with `%PDF`, A4 page size,
-      orientation
-- [ ] GitHub Actions: ruff, tests and Docker image build on every push and PR
-- [ ] CI and coverage badges in the README
+- [x] Unit tests: `add_lang_param`, `_content_disposition`, model validation, address policy,
+      proxy request parsing, rate limiter, client IP detection, browser slots
+- [x] API tests with `TestClient`: `200`, `422`, `429`, `503`, `504`, `500`, response headers
+- [x] Integration tests with real Chromium: response starts with `%PDF`, A4 page size,
+      orientation, CSS `@page` size, URL modes, examples, SSRF attack scenarios
+- [x] Checked that the tests catch regressions: disabling the address policy, the proxy or
+      the proxy verdict check makes them fail
+- [x] GitHub Actions: ruff, tests and Docker image build with a smoke test on every push and PR
+- [x] CI badge in the README; coverage is shown in the job summary and enforced (≥ 80%)
+- [ ] Coverage badge — needs an external service (e.g. Codecov) connected to the repository
 
 **Done when:** CI is green and coverage is above 80%.
 

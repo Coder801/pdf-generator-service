@@ -16,3 +16,9 @@ ENV/
 .DS_Store
 *.log
 .env
+tests/
+.github/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

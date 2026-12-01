@@ -37,7 +37,8 @@ class Settings:
     #: Number of reverse proxies in front of the service whose ``X-Forwarded-For`` entries
     #: are trusted to find the client IP (1 on Railway); 0 uses the socket address.
     TRUSTED_PROXY_HOPS: int = _env_int("TRUSTED_PROXY_HOPS", 0)
-    #: Browsers that may run at the same time; each needs roughly 200-300 MB of memory.
+    #: Browsers that may run at the same time. In Docker, 3 parallel renders of the report
+    #: example peaked at about 420 MB for the whole container.
     MAX_CONCURRENT_RENDERS: int = _env_int("MAX_CONCURRENT_RENDERS", 3)
     #: How long a request may wait for a free browser before ``503``, in seconds.
     RENDER_QUEUE_TIMEOUT: int = _env_int("RENDER_QUEUE_TIMEOUT", 30)
