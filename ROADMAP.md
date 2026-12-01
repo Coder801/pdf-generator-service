@@ -30,19 +30,23 @@ Legend: `[x]` done · `[ ]` to do
 
 ## Stage 2 — Security and resilience
 
-- [ ] **SSRF protection**
-  - [ ] Resolve the host and reject loopback, private (`10/8`, `172.16/12`, `192.168/16`),
-        link-local (`169.254/16`, cloud metadata) and reserved ranges, IPv4 and IPv6
-  - [ ] Intercept every page request (`page.route`) — redirects, images, scripts — and block
-        those that go to internal networks
-  - [ ] HTML mode: block all external requests (the document must be self-contained)
-  - [ ] Remove `--disable-web-security`
-- [ ] **Rate limiting** per IP (e.g. 10 requests/minute) with a clear `429` response
-- [ ] **Concurrency limit**: at most N browsers at once (`asyncio.Semaphore`), wait in a queue,
+- [x] **SSRF protection** through an egress proxy that every browser connection goes through
+  - [x] Resolve the host and reject loopback, private (`10/8`, `172.16/12`, `192.168/16`),
+        link-local (`169.254/16`, cloud metadata), CGNAT and reserved ranges, IPv4 and IPv6
+        (including IPv4-mapped, 6to4, NAT64, Teredo)
+  - [x] Cover redirects, subresources, `fetch`, WebSockets and DNS rebinding (the proxy
+        connects to the address it has checked); `page.route` was not enough — it does not
+        see redirects
+  - [x] HTML mode: internal addresses blocked, public resources still load (keeps existing
+        documents that reference images or fonts by URL working)
+  - [x] Remove `--disable-web-security`; keep WebRTC from sending UDP past the proxy
+- [x] **Rate limiting** per client IP (10 requests/minute by default) with `429` and
+      `Retry-After`; client IP from `X-Forwarded-For` behind a configurable number of proxies
+- [x] **Concurrency limit**: at most N browsers at once (`asyncio.Semaphore`), wait in a queue,
       `503` when the wait times out
-- [ ] **No internal details in errors**: log the exception, return a short code and message
-- [ ] **Input limits**: bounds for `size.width` / `size.height` (e.g. 320–3840), overall
-      request timeout
+- [x] **No internal details in errors**: log the exception, return `{detail, code}`
+- [x] **Input limits**: `size.width` 320–5120, `size.height` 200–5120, language up to 16
+      characters, overall render timeout
 
 **Done when:** requests to `http://localhost`, `http://169.254.169.254` or a page redirecting
 to an internal address are rejected, and 50 parallel requests do not crash the container.

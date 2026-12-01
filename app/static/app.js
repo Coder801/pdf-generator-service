@@ -18,14 +18,9 @@ const FIELD_LABELS = {
   filename: "File name",
 };
 
-/** Rendering errors that can be explained in plain words. */
-const KNOWN_ERRORS = [
-  [/timeout/i, "The page took too long to load (over 30 seconds). Check the address or try again."],
-  [/ERR_NAME_NOT_RESOLVED/, "This address could not be found. Check the URL."],
-  [/ERR_CONNECTION_(REFUSED|RESET|CLOSED)/, "The site refused the connection."],
-  [/ERR_CERT_/, "The site's security certificate is not valid."],
-  [/ERR_TOO_MANY_REDIRECTS/, "The site redirects in a loop."],
-];
+/** Same bounds as VIEWPORT_* on the server (app/models.py). */
+const WIDTH_RANGE = [320, 5120];
+const HEIGHT_RANGE = [200, 5120];
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -239,8 +234,13 @@ function buildRequest() {
     }
     const width = Number(inputs.width.value);
     const height = Number(inputs.height.value);
-    if (!Number.isInteger(width) || width < 1) throw invalid(inputs.width, "Width must be a whole number of pixels.");
-    if (!Number.isInteger(height) || height < 1) throw invalid(inputs.height, "Height must be a whole number of pixels.");
+    const inRange = (value, [min, max]) => Number.isInteger(value) && value >= min && value <= max;
+    if (!inRange(width, WIDTH_RANGE)) {
+      throw invalid(inputs.width, `Width must be a whole number from ${WIDTH_RANGE[0]} to ${WIDTH_RANGE[1]} px.`);
+    }
+    if (!inRange(height, HEIGHT_RANGE)) {
+      throw invalid(inputs.height, `Height must be a whole number from ${HEIGHT_RANGE[0]} to ${HEIGHT_RANGE[1]} px.`);
+    }
 
     return {
       endpoint: "/generate-pdf",
@@ -267,14 +267,20 @@ function buildRequest() {
   };
 }
 
-/** Turn an error response into a message for people and technical details. */
+/**
+ * Turn an error response into a message for people.
+ *
+ * The server answers with `{detail, code}`; `detail` is already safe to show.
+ * Validation errors (422) list the fields that need fixing.
+ */
 async function describeError(response) {
-  let detail = null;
+  let body = null;
   try {
-    detail = (await response.json()).detail;
+    body = await response.json();
   } catch {
-    // Not JSON: fall back to the status code.
+    // Not JSON (e.g. a proxy error page): fall back to the status code.
   }
+  const detail = body?.detail;
 
   if (response.status === 422 && Array.isArray(detail)) {
     const lines = detail.map((item) => {
@@ -283,16 +289,15 @@ async function describeError(response) {
     });
     return { message: "Please check the form.", details: lines.join("\n") };
   }
-  if (response.status === 429) {
-    return { message: "Too many requests. Please wait a minute and try again." };
+  if (body?.code === "rate_limited") {
+    const seconds = Number(response.headers.get("Retry-After"));
+    const wait = seconds > 0 ? `in ${seconds} s` : "in a minute";
+    return { message: `Too many requests. Please try again ${wait}.` };
   }
-  if (response.status === 503) {
-    return { message: "The service is busy right now. Please try again in a moment." };
+  if (typeof detail === "string") {
+    return { message: detail, details: body.code ? `Error code: ${body.code}` : "" };
   }
-
-  const text = typeof detail === "string" ? detail : `HTTP ${response.status}`;
-  const known = KNOWN_ERRORS.find(([pattern]) => pattern.test(text));
-  return { message: known ? known[1] : "Could not generate the PDF.", details: text };
+  return { message: "Could not generate the PDF.", details: `HTTP ${response.status}` };
 }
 
 form.addEventListener("submit", async (event) => {

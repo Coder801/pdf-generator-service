@@ -1,17 +1,36 @@
 """HTTP endpoints of the service."""
 
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable
+from typing import Any
 from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse, Response
 
 from app.config import STATIC_DIR, settings
-from app.models import HealthCheckResponse, PDFHtmlRequest, PDFRequest
+from app.errors import RenderTimeoutError, ServiceError
+from app.limits import rate_limit, render_slots
+from app.models import ErrorResponse, HealthCheckResponse, PDFHtmlRequest, PDFRequest
 from app.pdf_service import generate_pdf_from_html, generate_pdf_from_url
 
 PDF_MEDIA_TYPE = "application/pdf"
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter()
+
+#: OpenAPI description of the responses shared by the PDF endpoints.
+PDF_RESPONSES: dict[int | str, dict[str, Any]] = {
+    200: {"content": {PDF_MEDIA_TYPE: {}}, "description": "The generated PDF file."},
+    400: {"model": ErrorResponse, "description": "Blocked or unknown address."},
+    429: {"model": ErrorResponse, "description": "Too many requests from this client."},
+    500: {"model": ErrorResponse, "description": "Unexpected rendering failure."},
+    502: {"model": ErrorResponse, "description": "The page could not be loaded."},
+    503: {"model": ErrorResponse, "description": "All browsers are busy."},
+    504: {"model": ErrorResponse, "description": "The page took too long to load."},
+}
 
 
 def _content_disposition(filename: str) -> str:
@@ -19,6 +38,24 @@ def _content_disposition(filename: str) -> str:
     name = filename if filename.lower().endswith(".pdf") else f"{filename}.pdf"
     ascii_name = name.encode("ascii", "ignore").decode() or "document.pdf"
     return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
+
+
+async def _render(job: Callable[[], Awaitable[bytes]]) -> bytes:
+    """Run a rendering job within the concurrency limit and the overall timeout.
+
+    Unexpected exceptions are logged and replaced by a generic error, so internal
+    details never reach the client.
+    """
+    async with render_slots.acquire():
+        try:
+            return await asyncio.wait_for(job(), timeout=settings.RENDER_TIMEOUT)
+        except ServiceError:
+            raise
+        except TimeoutError as error:
+            raise RenderTimeoutError() from error
+        except Exception as error:
+            logger.exception("PDF generation failed")
+            raise ServiceError() from error
 
 
 @router.get("/", include_in_schema=False)
@@ -41,12 +78,13 @@ async def health_check() -> HealthCheckResponse:
     "/generate-pdf",
     tags=["pdf"],
     response_class=Response,
-    responses={200: {"content": {PDF_MEDIA_TYPE: {}}, "description": "The generated PDF file."}},
+    responses=PDF_RESPONSES,
+    dependencies=[Depends(rate_limit)],
 )
 async def generate_pdf(request: PDFRequest) -> Response:
     """Generate a PDF from a public web page."""
-    try:
-        pdf_buffer = await generate_pdf_from_url(
+    pdf_buffer = await _render(
+        lambda: generate_pdf_from_url(
             str(request.currentPage),
             str(request.currentLanguage),
             width=request.size.width,
@@ -54,22 +92,20 @@ async def generate_pdf(request: PDFRequest) -> Response:
             page_format=request.format,
             orientation=request.orientation,
         )
-
-        return Response(
-            content=pdf_buffer,
-            media_type=PDF_MEDIA_TYPE,
-            headers={"Content-Disposition": 'attachment; filename="generated.pdf"'},
-        )
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {str(e)}") from e
+    )
+    return Response(
+        content=pdf_buffer,
+        media_type=PDF_MEDIA_TYPE,
+        headers={"Content-Disposition": 'attachment; filename="generated.pdf"'},
+    )
 
 
 @router.post(
     "/generate-pdf-html",
     tags=["pdf"],
     response_class=Response,
-    responses={200: {"content": {PDF_MEDIA_TYPE: {}}, "description": "The generated PDF file."}},
+    responses=PDF_RESPONSES,
+    dependencies=[Depends(rate_limit)],
 )
 async def generate_pdf_html(request: PDFHtmlRequest) -> Response:
     """Generate an A4 PDF from a ready HTML page sent in the request.
@@ -77,11 +113,7 @@ async def generate_pdf_html(request: PDFHtmlRequest) -> Response:
     For pages behind a login: the caller renders the page itself and sends its HTML,
     so the browser here needs no session and no access to the caller's address.
     """
-    try:
-        pdf_buffer = await generate_pdf_from_html(request.html, request.orientation)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {str(e)}") from e
-
+    pdf_buffer = await _render(lambda: generate_pdf_from_html(request.html, request.orientation))
     return Response(
         content=pdf_buffer,
         media_type=PDF_MEDIA_TYPE,

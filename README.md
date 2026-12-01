@@ -20,6 +20,7 @@ Built with FastAPI; ships with a demo web interface, a Dockerfile and a Railway 
 - [Web interface](#web-interface)
 - [API](#api)
 - [How rendering works](#how-rendering-works)
+- [Security](#security)
 - [Deployment](#deployment)
 - [Project structure](#project-structure)
 - [Development](#development)
@@ -60,6 +61,11 @@ The service is configured with environment variables. See [`.env.example`](.env.
 | `DEV_MODE`        | `false` | `true` allows CORS requests from any origin. Use for local development only.                      |
 | `ALLOWED_ORIGINS` | *empty* | Comma-separated list of origins allowed to call the API. When empty and `DEV_MODE` is off, browsers' cross-origin requests are blocked. |
 | `PORT`            | `8000`  | Port used by the Docker image / Procfile.                                                         |
+| `RATE_LIMIT_PER_MINUTE` | `10` | Requests per minute from one client IP to the PDF endpoints. `0` disables the limit.       |
+| `TRUSTED_PROXY_HOPS` | `0` (`1` in the Docker image) | Reverse proxies in front of the service. The client IP is taken from that position in `X-Forwarded-For`, counting from the right. |
+| `MAX_CONCURRENT_RENDERS` | `3` | Browsers running at the same time; each needs roughly 200–300 MB of memory.                |
+| `RENDER_QUEUE_TIMEOUT` | `30` | Seconds a request may wait for a free browser before `503`.                                 |
+| `RENDER_TIMEOUT`  | `60`    | Upper bound for one render in seconds; longer renders end with `504`.                            |
 
 The application reads variables from the process environment only; it does not load `.env`
 by itself. Pass the file explicitly, e.g. `docker run --env-file .env ...`.
@@ -95,8 +101,8 @@ Request body:
 | ----------------- | ----------------------------- | -------- | ------------ | --------------------------------------------------------------------------- |
 | `currentPage`     | URL                           | yes      | —            | Page to render.                                                             |
 | `currentLanguage` | string                        | no       | `"en"`       | Added to the URL as the `lang` query parameter (replaces an existing one).  |
-| `size.width`      | integer, px                   | yes      | —            | Viewport width.                                                             |
-| `size.height`     | integer, px                   | yes      | —            | Viewport height.                                                            |
+| `size.width`      | integer, 320–5120 px          | yes      | —            | Viewport width.                                                             |
+| `size.height`     | integer, 200–5120 px          | yes      | —            | Viewport height.                                                            |
 | `format`          | `"full"` \| `"a4"`            | no       | `"full"`     | `full`: one page, `size.width` wide and as tall as the content. `a4`: the layout is scaled to the sheet width and split into A4 pages. |
 | `orientation`     | `"portrait"` \| `"landscape"` | no       | `"portrait"` | Sheet orientation for the `a4` format.                                      |
 
@@ -144,10 +150,23 @@ curl -X POST http://localhost:8000/generate-pdf-html \
 
 ### Errors
 
-| Status | When                                                                 |
-| ------ | -------------------------------------------------------------------- |
-| `422`  | The request body fails validation (missing field, bad URL, etc.).    |
-| `500`  | Rendering failed; `detail` contains `Failed to generate PDF: <reason>`. |
+Errors come as JSON: `detail` is a message that can be shown to people, `code` is stable and
+meant for programs. Internal details (stack traces, browser messages) are only logged.
+
+```json
+{ "detail": "The page took too long to load.", "code": "timeout" }
+```
+
+| Status | `code`             | When                                                                    |
+| ------ | ------------------ | ----------------------------------------------------------------------- |
+| `400`  | `blocked_address`  | The URL, or a redirect, leads to a non-public address (see [Security](#security)). |
+| `400`  | `host_not_found`   | The host name does not resolve.                                         |
+| `422`  | —                  | The request body fails validation; `detail` lists the fields (FastAPI format). |
+| `429`  | `rate_limited`     | Too many requests from this client; see the `Retry-After` header.       |
+| `500`  | `render_failed`    | Unexpected rendering failure.                                           |
+| `502`  | `page_load_failed` | The page could not be loaded (connection refused, invalid certificate…). |
+| `503`  | `busy`             | All browsers stayed busy for `RENDER_QUEUE_TIMEOUT` seconds.            |
+| `504`  | `timeout`          | Loading or printing took too long.                                      |
 
 ## How rendering works
 
@@ -155,7 +174,8 @@ Each request launches a fresh headless Chromium instance, which is closed when t
 
 **From a URL** (`/generate-pdf`):
 
-1. Adds `lang=<currentLanguage>` to the URL.
+1. Adds `lang=<currentLanguage>` to the URL and checks that its host resolves to a public
+   address (before a browser is started).
 2. Sets the viewport to `size.width × size.height`.
 3. Navigates and waits for network idle (timeout 30 s), then for `<body>` (10 s),
    then pauses 2 s more for animations and lazy content.
@@ -171,6 +191,35 @@ Each request launches a fresh headless Chromium instance, which is closed when t
 3. Switches to print media and prints to A4, honoring the document's `@page` rule.
 
 Backgrounds are always printed.
+
+Every render takes a slot (at most `MAX_CONCURRENT_RENDERS` at once; others wait in a queue)
+and is limited to `RENDER_TIMEOUT` seconds in total.
+
+## Security
+
+The service opens pages that users point it to, so the browser must not become a way into
+the network it runs in (SSRF: server-side request forgery). A naive check of the submitted URL
+is not enough: the page can redirect to `http://169.254.169.254/` (cloud metadata), embed
+`<img src="http://10.0.0.5/admin">`, call `fetch()` from JavaScript or open a WebSocket.
+
+**Egress proxy.** Each Chromium instance gets one way to the network — a small HTTP proxy
+inside the service ([`app/egress.py`](app/egress.py)), started for that render:
+
+1. The proxy receives every connection the browser makes: the page, redirects, images,
+   scripts, `fetch`, WebSockets (through `CONNECT`), including requests to `localhost`.
+2. It resolves the host name itself and refuses the connection when **any** of the addresses
+   is loopback, private, link-local (cloud metadata), carrier-grade NAT, reserved or multicast —
+   also when wrapped in IPv6 (IPv4-mapped, 6to4, NAT64, Teredo).
+3. It then connects to the address it has just checked, so a DNS record that changes between
+   the check and the connection (DNS rebinding) cannot redirect the browser.
+
+WebRTC, which could send UDP past the proxy, is limited to proxied connections.
+In HTML mode public resources (images, fonts, styles by URL) still load; internal ones do not.
+
+**Abuse limits.** Requests per client IP are rate-limited, the number of browsers is capped
+and each render has a time limit, so one client cannot exhaust the memory or CPU.
+
+**Safe errors.** Clients get a short message and a code; exception details stay in the logs.
 
 ## Deployment
 
@@ -197,6 +246,9 @@ listens on `$PORT` (default `8000`).
 ├── app/
 │   ├── __init__.py      # Application factory, CORS setup, logging
 │   ├── config.py        # Settings from environment + rendering constants
+│   ├── egress.py        # SSRF protection: address policy and egress proxy
+│   ├── errors.py        # Errors returned to clients (status, code, message)
+│   ├── limits.py        # Rate limiting and the concurrent browser limit
 │   ├── models.py        # Request / response schemas (Pydantic)
 │   ├── pdf_service.py   # Rendering with Playwright / Chromium
 │   ├── routes.py        # HTTP endpoints

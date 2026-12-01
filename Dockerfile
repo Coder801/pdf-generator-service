@@ -39,6 +39,10 @@ RUN playwright install-deps chromium
 # Copy the application code
 COPY . .
 
+# The image is meant to run behind one reverse proxy (Railway): take the client IP
+# for rate limiting from the last X-Forwarded-For entry. Set to 0 when exposed directly.
+ENV TRUSTED_PROXY_HOPS=1
+
 # Default port (Railway and other platforms override it with $PORT)
 EXPOSE 8000
 

@@ -16,6 +16,12 @@ def _env_flag(name: str, default: str = "false") -> bool:
     return os.getenv(name, default).lower() == "true"
 
 
+def _env_int(name: str, default: int) -> int:
+    """Return the environment variable as an integer, or ``default`` when it is not set."""
+    value = os.getenv(name, "").strip()
+    return int(value) if value else default
+
+
 class Settings:
     """Application settings."""
 
@@ -24,6 +30,19 @@ class Settings:
     DEV_MODE: bool = _env_flag("DEV_MODE")
     #: Comma-separated list of origins allowed to call the API (production).
     ALLOWED_ORIGINS: str = os.getenv("ALLOWED_ORIGINS", "")
+
+    # --- Abuse protection --------------------------------------------------
+    #: Requests per minute allowed from one client IP to the PDF endpoints; 0 disables.
+    RATE_LIMIT_PER_MINUTE: int = _env_int("RATE_LIMIT_PER_MINUTE", 10)
+    #: Number of reverse proxies in front of the service whose ``X-Forwarded-For`` entries
+    #: are trusted to find the client IP (1 on Railway); 0 uses the socket address.
+    TRUSTED_PROXY_HOPS: int = _env_int("TRUSTED_PROXY_HOPS", 0)
+    #: Browsers that may run at the same time; each needs roughly 200-300 MB of memory.
+    MAX_CONCURRENT_RENDERS: int = _env_int("MAX_CONCURRENT_RENDERS", 3)
+    #: How long a request may wait for a free browser before ``503``, in seconds.
+    RENDER_QUEUE_TIMEOUT: int = _env_int("RENDER_QUEUE_TIMEOUT", 30)
+    #: Upper bound for one render, from browser start to the finished PDF, in seconds.
+    RENDER_TIMEOUT: int = _env_int("RENDER_TIMEOUT", 60)
 
     # --- Viewport (px) -----------------------------------------------------
     DEFAULT_VIEWPORT_WIDTH: int = 1440

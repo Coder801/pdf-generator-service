@@ -2,11 +2,13 @@
 
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import STATIC_DIR, settings
+from app.errors import ServiceError
 from app.routes import router
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
@@ -49,6 +51,15 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.exception_handler(ServiceError)
+    async def handle_service_error(request: Request, error: ServiceError) -> JSONResponse:
+        """Return service errors as ``{"detail": ..., "code": ...}``."""
+        return JSONResponse(
+            status_code=error.status_code,
+            content={"detail": error.message, "code": error.code},
+            headers=error.headers,
+        )
 
     app.include_router(router)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

@@ -7,6 +7,11 @@ from pydantic import BaseModel, Field, HttpUrl
 #: Upper limit for the HTML payload: a report with an embedded font and drawings fits well.
 MAX_HTML_BYTES = 20 * 1024 * 1024
 
+#: Viewport bounds: below a phone screen or above 5K the result is not useful,
+#: and huge viewports cost a lot of memory.
+VIEWPORT_MIN_WIDTH, VIEWPORT_MAX_WIDTH = 320, 5120
+VIEWPORT_MIN_HEIGHT, VIEWPORT_MAX_HEIGHT = 200, 5120
+
 PageFormat = Literal["full", "a4"]
 Orientation = Literal["portrait", "landscape"]
 
@@ -15,9 +20,13 @@ class PDFSize(BaseModel):
     """Browser viewport size used to render the page, in CSS pixels."""
 
     width: int = Field(
-        description="Viewport width in px; also the PDF page width in `full` format."
+        ge=VIEWPORT_MIN_WIDTH,
+        le=VIEWPORT_MAX_WIDTH,
+        description="Viewport width in px; also the PDF page width in `full` format.",
     )
-    height: int = Field(description="Viewport height in px.")
+    height: int = Field(
+        ge=VIEWPORT_MIN_HEIGHT, le=VIEWPORT_MAX_HEIGHT, description="Viewport height in px."
+    )
 
 
 class PDFRequest(BaseModel):
@@ -26,6 +35,7 @@ class PDFRequest(BaseModel):
     currentPage: HttpUrl = Field(description="URL of the page to render.")
     currentLanguage: str = Field(
         default="en",
+        max_length=16,
         description="Language code, appended to the URL as the `lang` query parameter.",
     )
     size: PDFSize
@@ -61,6 +71,13 @@ class PDFHtmlRequest(BaseModel):
         max_length=200,
         description="Name of the downloaded file; `.pdf` is appended when missing.",
     )
+
+
+class ErrorResponse(BaseModel):
+    """Body of an error response."""
+
+    detail: str = Field(description="Message that can be shown to people.")
+    code: str = Field(description="Stable machine-readable error code.")
 
 
 class HealthCheckResponse(BaseModel):
