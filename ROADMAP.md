@@ -41,7 +41,7 @@ Legend: `[x]` done · `[ ]` to do
         documents that reference images or fonts by URL working)
   - [x] Remove `--disable-web-security`; keep WebRTC from sending UDP past the proxy
 - [x] **Rate limiting** per client IP (10 requests/minute by default) with `429` and
-      `Retry-After`; client IP from `X-Forwarded-For` behind a configurable number of proxies
+      `Retry-After` (client IP detection fixed in stage 4, see below)
 - [x] **Concurrency limit**: at most N browsers at once (`asyncio.Semaphore`), wait in a queue,
       `503` when the wait times out
 - [x] **No internal details in errors**: log the exception, return `{detail, code}`
@@ -68,11 +68,21 @@ to an internal address are rejected, and 50 parallel requests do not crash the c
 
 ## Stage 4 — Deployment and observability
 
-- [ ] Deploy to Railway with environment variables and 1–2 GB of memory
-- [ ] Health check in `railway.json` pointing to `/health`
-- [ ] Structured logs: generation time, mode, PDF size (never the HTML content)
-- [ ] Custom domain or subdomain (optional)
-- [ ] Check the demo on a phone
+- [x] Deploy to Railway: auto-deploy from `main`, health check on `/health`; live at
+      <https://pdf-generator-service-production-1736.up.railway.app>
+- [x] Verify the protections on the live service: cloud metadata, `localhost` and Railway's
+      private network (`*.railway.internal`) are blocked; public pages render
+- [x] **Fix found in production:** Railway sends the client IP in `X-Real-IP` and no
+      `X-Forwarded-For`, so the stage 2 setting let clients forge their address and bypass the
+      rate limit (11 forged requests passed a limit of 10). Now `CLIENT_IP_HEADER=X-Real-IP`;
+      re-checked live: forged headers no longer help
+- [x] Structured JSON logs that Railway parses into attributes: request log (method, path,
+      status, duration), render record (mode, outcome, queue and render time, PDF size),
+      request IDs in logs and in `X-Request-ID`; no documents, full URLs or client IPs
+- [x] Memory: 3 parallel renders of the report example peak at about 420 MB (measured in
+      Docker), so the default limit of 3 browsers fits a 1 GB instance
+- [x] Check the demo on a phone (emulated iPhone in WebKit: layout, examples, errors)
+- [ ] Custom domain or subdomain (optional; needs a domain and DNS access)
 
 **Done when:** the public link works reliably.
 
