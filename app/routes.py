@@ -2,9 +2,10 @@
 
 import asyncio
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse, Response
@@ -40,22 +41,50 @@ def _content_disposition(filename: str) -> str:
     return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
 
 
-async def _render(job: Callable[[], Awaitable[bytes]]) -> bytes:
+async def _render(job: Callable[[], Awaitable[bytes]], **fields: object) -> bytes:
     """Run a rendering job within the concurrency limit and the overall timeout.
 
+    Logs one ``pdf render`` record with the outcome, the time spent waiting for a browser
+    and rendering, the PDF size and ``fields`` (never the document or the full URL).
     Unexpected exceptions are logged and replaced by a generic error, so internal
     details never reach the client.
     """
-    async with render_slots.acquire():
-        try:
-            return await asyncio.wait_for(job(), timeout=settings.RENDER_TIMEOUT)
-        except ServiceError:
-            raise
-        except TimeoutError as error:
-            raise RenderTimeoutError() from error
-        except Exception as error:
-            logger.exception("PDF generation failed")
-            raise ServiceError() from error
+    queued = time.perf_counter()
+    outcome = "ok"
+    pdf = b""
+    render_started: float | None = None
+    try:
+        async with render_slots.acquire():
+            render_started = time.perf_counter()
+            try:
+                pdf = await asyncio.wait_for(job(), timeout=settings.RENDER_TIMEOUT)
+                return pdf
+            except ServiceError:
+                raise
+            except TimeoutError as error:
+                raise RenderTimeoutError() from error
+            except Exception as error:
+                logger.exception("PDF generation failed")
+                raise ServiceError() from error
+    except ServiceError as error:
+        outcome = error.code
+        raise
+    finally:
+        finished = time.perf_counter()
+        waited = (render_started or finished) - queued
+        rendered = finished - render_started if render_started is not None else 0.0
+        logger.log(
+            logging.INFO if outcome == "ok" else logging.WARNING,
+            "pdf render %s",
+            outcome,
+            extra={
+                **fields,
+                "outcome": outcome,
+                "queueMs": round(waited * 1000, 1),
+                "renderMs": round(rendered * 1000, 1),
+                "pdfBytes": len(pdf),
+            },
+        )
 
 
 @router.get("/", include_in_schema=False)
@@ -91,7 +120,10 @@ async def generate_pdf(request: PDFRequest) -> Response:
             height=request.size.height,
             page_format=request.format,
             orientation=request.orientation,
-        )
+        ),
+        mode="url",
+        host=urlsplit(str(request.currentPage)).hostname,
+        format=request.format,
     )
     return Response(
         content=pdf_buffer,
@@ -113,7 +145,11 @@ async def generate_pdf_html(request: PDFHtmlRequest) -> Response:
     For pages behind a login: the caller renders the page itself and sends its HTML,
     so the browser here needs no session and no access to the caller's address.
     """
-    pdf_buffer = await _render(lambda: generate_pdf_from_html(request.html, request.orientation))
+    pdf_buffer = await _render(
+        lambda: generate_pdf_from_html(request.html, request.orientation),
+        mode="html",
+        htmlBytes=len(request.html.encode()),
+    )
     return Response(
         content=pdf_buffer,
         media_type=PDF_MEDIA_TYPE,

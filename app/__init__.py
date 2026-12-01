@@ -9,9 +9,9 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import STATIC_DIR, settings
 from app.errors import ServiceError
+from app.observability import configure_logging, log_requests
 from app.routes import router
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 
@@ -38,6 +38,8 @@ def get_allowed_origins() -> list[str]:
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
+    configure_logging(settings.LOG_FORMAT)
+
     app = FastAPI(
         title=settings.APP_TITLE,
         description=settings.APP_DESCRIPTION,
@@ -50,7 +52,9 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Request-ID"],
     )
+    app.middleware("http")(log_requests)
 
     @app.exception_handler(ServiceError)
     async def handle_service_error(request: Request, error: ServiceError) -> JSONResponse:

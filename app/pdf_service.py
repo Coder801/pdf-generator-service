@@ -91,7 +91,7 @@ async def _isolated_browser() -> AsyncIterator[tuple[Browser, EgressProxy]]:
 
 def _navigation_error(error: PlaywrightError, proxy: EgressProxy) -> ServiceError:
     """Translate a failed navigation into an error that is safe to show to the client."""
-    logger.warning("Navigation failed: %s", error.message)
+    logger.warning("Navigation failed: %s", error.message.splitlines()[0] if error.message else "")
     if proxy.blocked and "ERR_TUNNEL_CONNECTION_FAILED" in error.message:
         return BlockedAddressError()  # an HTTPS redirect to a refused host
     if "net::ERR_" in error.message:
@@ -174,7 +174,7 @@ async def generate_pdf_from_url(
         try:
             await page.set_viewport_size({"width": width, "height": height})
 
-            logger.info("Attempting to navigate to: %s", url_with_lang)
+            logger.debug("Navigating to %s", urlparse(url).hostname)
             try:
                 response = await page.goto(
                     url_with_lang, wait_until="networkidle", timeout=settings.NAVIGATION_TIMEOUT
@@ -184,7 +184,6 @@ async def generate_pdf_from_url(
             except PlaywrightError as error:
                 raise _navigation_error(error, proxy) from error
             _check_proxy_verdict(response)
-            logger.info("Successfully loaded: %s", url)
 
             await page.wait_for_selector("body", timeout=settings.DEFAULT_TIMEOUT)
             await asyncio.sleep(settings.PAGE_LOAD_DELAY)

@@ -91,6 +91,18 @@ def test_client_ip(forwarded: str | None, hops: int, expected: str) -> None:
     assert client_ip(_request(forwarded), hops) == expected
 
 
+def test_client_ip_from_header_set_by_proxy() -> None:
+    request = Request(
+        {
+            "type": "http",
+            "headers": [(b"x-real-ip", b"203.0.113.9"), (b"x-forwarded-for", b"198.51.100.1")],
+            "client": ("10.0.0.1", 1234),
+        }
+    )
+    assert client_ip(request, 1, "X-Real-IP") == "203.0.113.9"
+    assert client_ip(_request(None), 0, "X-Real-IP") == "10.0.0.1"  # header missing
+
+
 def test_client_ip_without_peer() -> None:
     request = Request({"type": "http", "headers": [], "client": None})
     assert client_ip(request, 0) == "unknown"

@@ -25,6 +25,7 @@ Built with FastAPI; ships with a demo web interface, a Dockerfile and a Railway 
 - [API](#api)
 - [How rendering works](#how-rendering-works)
 - [Security](#security)
+- [Observability](#observability)
 - [Deployment](#deployment)
 - [Project structure](#project-structure)
 - [Development](#development)
@@ -66,7 +67,9 @@ The service is configured with environment variables. See [`.env.example`](.env.
 | `ALLOWED_ORIGINS` | *empty* | Comma-separated list of origins allowed to call the API. When empty and `DEV_MODE` is off, browsers' cross-origin requests are blocked. |
 | `PORT`            | `8000`  | Port used by the Docker image / Procfile.                                                         |
 | `RATE_LIMIT_PER_MINUTE` | `10` | Requests per minute from one client IP to the PDF endpoints. `0` disables the limit.       |
-| `TRUSTED_PROXY_HOPS` | `0` (`1` in the Docker image) | Reverse proxies in front of the service. The client IP is taken from that position in `X-Forwarded-For`, counting from the right. |
+| `CLIENT_IP_HEADER` | *empty* (`X-Real-IP` in the Docker image) | Header in which a trusted reverse proxy passes the client IP, used for rate limiting. Railway sends `X-Real-IP` and no `X-Forwarded-For`. Leave empty when clients connect directly: they could forge it. |
+| `TRUSTED_PROXY_HOPS` | `0` | For proxies that append to `X-Forwarded-For`: how many of them to trust. The client IP is taken from that position, counting from the right. |
+| `LOG_FORMAT`      | `text` (`json` in the Docker image) | `json` writes one JSON object per line (see [Observability](#observability)); `text` is for terminals. |
 | `MAX_CONCURRENT_RENDERS` | `3` | Browsers running at the same time. In Docker, 3 parallel renders of the report example peaked at about 420 MB for the whole container.                |
 | `RENDER_QUEUE_TIMEOUT` | `30` | Seconds a request may wait for a free browser before `503`.                                 |
 | `RENDER_TIMEOUT`  | `60`    | Upper bound for one render in seconds; longer renders end with `504`.                            |
@@ -225,6 +228,36 @@ and each render has a time limit, so one client cannot exhaust the memory or CPU
 
 **Safe errors.** Clients get a short message and a code; exception details stay in the logs.
 
+## Observability
+
+Every request gets an ID: taken from `X-Request-ID` or Railway's `X-Railway-Request-Id` when
+present, otherwise generated. It is returned in the `X-Request-ID` response header and added to
+every log line written while handling the request.
+
+With `LOG_FORMAT=json` each log line is one JSON object, which Railway parses into attributes:
+
+```json
+{"message": "pdf render ok", "level": "info", "logger": "app.routes", "time": "2026-12-01T01:40:12.481+00:00",
+ "requestId": "4f1c9a7e2b3d4c5a", "mode": "url", "host": "example.com", "format": "a4",
+ "outcome": "ok", "queueMs": 0.1, "renderMs": 3412.7, "pdfBytes": 189792}
+```
+
+| Record | Fields |
+| ------ | ------ |
+| `GET /path 200` (`app.requests`) | `method`, `path`, `status`, `durationMs`. Health checks and static files are logged only when they fail. |
+| `pdf render <outcome>` (`app.routes`) | `mode` (`url` / `html`), `outcome` (`ok` or an [error code](#errors)), `queueMs` (wait for a browser), `renderMs`, `pdfBytes`; `host` and `format` for URLs, `htmlBytes` for HTML. |
+| `Blocked browser connection to host:port` (`app.egress`) | A page tried to reach a non-public address. |
+
+Logs never contain the HTML document, full URLs (their query strings may hold tokens) or client
+IP addresses. Useful queries in Railway's log explorer:
+
+```text
+@outcome:blocked_address           # SSRF attempts
+@renderMs:>10000                    # slow renders
+@queueMs:>1000                      # requests waited for a free browser: raise the limit or memory
+@requestId:4f1c9a7e2b3d4c5a        # everything about one request
+```
+
 ## Deployment
 
 ### Railway
@@ -232,6 +265,14 @@ and each render has a time limit, so one client cannot exhaust the memory or CPU
 [`railway.json`](railway.json) builds the image from the [`Dockerfile`](Dockerfile) and restarts
 the service on failure (up to 10 times). Set `ALLOWED_ORIGINS` in the service variables;
 Railway provides `PORT` and checks `/health` before switching traffic to a new deployment.
+
+The Docker image is set up for Railway: the client IP for rate limiting comes from `X-Real-IP`,
+which Railway's edge proxy writes (it sends no `X-Forwarded-For`, so trusting that header would
+let clients forge their address), and logs are JSON. Inside Railway the service is also
+reachable on the private network (`*.railway.internal`, IPv6 `fd12::/16`); the egress proxy
+blocks those addresses too.
+
+Live instance: <https://pdf-generator-service-production-1736.up.railway.app>
 
 ### Heroku-like platforms
 
@@ -253,6 +294,7 @@ listens on `$PORT` (default `8000`).
 │   ├── egress.py        # SSRF protection: address policy and egress proxy
 │   ├── errors.py        # Errors returned to clients (status, code, message)
 │   ├── limits.py        # Rate limiting and the concurrent browser limit
+│   ├── observability.py # JSON / text logs, request IDs, request logging
 │   ├── models.py        # Request / response schemas (Pydantic)
 │   ├── pdf_service.py   # Rendering with Playwright / Chromium
 │   ├── routes.py        # HTTP endpoints
@@ -291,6 +333,7 @@ pytest --cov         # tests with coverage (fails under 80%)
 | [`tests/test_limits.py`](tests/test_limits.py) | Sliding-window rate limiter, client IP behind proxies, browser slots |
 | [`tests/test_api.py`](tests/test_api.py) | HTTP API with rendering replaced by fakes: parameters, headers, validation, `429` / `503` / `504` / `500`, no internal details in errors |
 | [`tests/test_pdf_service.py`](tests/test_pdf_service.py) | URL helpers, translation of browser errors |
+| [`tests/test_observability.py`](tests/test_observability.py) | JSON / text log format, request IDs, request and render log records without documents or full URLs |
 | [`tests/test_rendering.py`](tests/test_rendering.py) | Real Chromium (`browser` marker): A4 / landscape / CSS `@page` sizes, URL modes, the examples, and SSRF attacks — direct, redirect, images, iframes, `fetch`, WebSocket, beacons |
 
 Tests do not need the internet: a local HTTP server plays the "public" site and another one

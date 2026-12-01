@@ -81,13 +81,16 @@ class RenderSlots:
             self._semaphore.release()
 
 
-def client_ip(request: Request, trusted_proxy_hops: int) -> str:
+def client_ip(request: Request, trusted_proxy_hops: int, client_ip_header: str = "") -> str:
     """Return the address of the client that sent ``request``.
 
-    Behind ``trusted_proxy_hops`` reverse proxies the address is taken from
-    ``X-Forwarded-For``, counting from the right: entries further left are written by the
-    client and cannot be trusted.
+    - ``client_ip_header`` set: the value of that header, written by a trusted proxy;
+    - ``trusted_proxy_hops`` > 0: the entry of ``X-Forwarded-For`` at that position counting
+      from the right (entries further left are written by the client and cannot be trusted);
+    - otherwise: the address of the TCP connection.
     """
+    if client_ip_header and (value := request.headers.get(client_ip_header, "").strip()):
+        return value
     if trusted_proxy_hops > 0:
         forwarded = request.headers.get("x-forwarded-for", "")
         hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
@@ -104,6 +107,7 @@ async def rate_limit(request: Request) -> None:
     """FastAPI dependency that rejects clients exceeding ``RATE_LIMIT_PER_MINUTE``."""
     if rate_limiter.limit <= 0:
         return
-    retry_after = rate_limiter.hit(client_ip(request, settings.TRUSTED_PROXY_HOPS))
+    key = client_ip(request, settings.TRUSTED_PROXY_HOPS, settings.CLIENT_IP_HEADER)
+    retry_after = rate_limiter.hit(key)
     if retry_after:
         raise RateLimitedError(headers={"Retry-After": str(math.ceil(retry_after))})

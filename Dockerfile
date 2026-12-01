@@ -39,9 +39,12 @@ RUN playwright install-deps chromium
 # Copy the application code
 COPY . .
 
-# The image is meant to run behind one reverse proxy (Railway): take the client IP
-# for rate limiting from the last X-Forwarded-For entry. Set to 0 when exposed directly.
-ENV TRUSTED_PROXY_HOPS=1
+# The image is meant to run on Railway: its edge proxy passes the client IP in X-Real-IP
+# (and sends no X-Forwarded-For). Clear CLIENT_IP_HEADER when the container is exposed
+# directly, otherwise clients could forge the header to dodge the rate limit.
+# Logs are one JSON object per line, which Railway turns into searchable attributes.
+ENV CLIENT_IP_HEADER=X-Real-IP \
+    LOG_FORMAT=json
 
 # Default port (Railway and other platforms override it with $PORT)
 EXPOSE 8000
